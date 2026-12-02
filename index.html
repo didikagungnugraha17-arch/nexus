@@ -306,7 +306,7 @@
         </div>
       </section>
 
-      <!-- KOLOM TENGAH: SYSTEM LOG REAL-TIME -->
+      <!-- KOLOM TENGAH: SYSTEM LOG REAL-TIME (TERSINKRON KE SEMUA PERANGKAT) -->
       <section class="hud-card">
         <div class="card-head">
           <div class="card-title"><span class="pip" style="background: var(--emerald);"></span>System Log // NEXUS</div>
@@ -375,6 +375,9 @@
       // URL DATABASE REALTIME TIM NEXUS
       const FIREBASE_TIM_URL = "https://nexus-garuda-default-rtdb.asia-southeast1.firebasedatabase.app";
 
+      // ID unik untuk membedakan perangkat ini dengan HP/Laptop lain
+      const DEVICE_ID = Math.random().toString(36).substring(2, 8);
+
       const state = {
         pwmSpeed: 180,
         servoAngle: 90,
@@ -386,10 +389,12 @@
         // Variabel Heartbeat ESP32
         lastEspUptime: null,
         lastHeartbeatTime: 0,
-        connState: 'INIT' // 'INIT' | 'LIVE' | 'OFFLINE'
+        connState: 'INIT', // 'INIT' | 'LIVE' | 'OFFLINE'
+        // Penanda log terakhir yang sudah ditampilkan agar sinkron antar-perangkat
+        lastSeenLogId: null
       };
 
-      const HEARTBEAT_TIMEOUT_MS = 3500; // Jika uptime ESP32 berhenti > 3,5 detik => NEXUS OFFLINE
+      const HEARTBEAT_TIMEOUT_MS = 3500;
 
       const dom = {
         portraitGuard: document.getElementById('portraitGuard'),
@@ -430,15 +435,31 @@
         btnForceAdd: document.getElementById('btnForceAdd')
       };
 
-      function addLog(tagClass, tagText, message, isAlert = false) {
-        const now = new Date();
-        const ts = now.toTimeString().split(' ')[0];
+      // Cetak baris log ke layar lokal
+      function renderLogLine(tagClass, tagText, message, isAlert = false, customTs = null) {
+        const ts = customTs || new Date().toTimeString().split(' ')[0];
         const row = document.createElement('div');
         row.className = isAlert ? 'log-row is-alert' : 'log-row';
         row.innerHTML = `<span class="log-ts">[${ts}]</span> <span class="tag-${tagClass}">[${tagText}]</span> ${message}`;
         dom.logTerminal.appendChild(row);
         while (dom.logTerminal.children.length > 80) dom.logTerminal.removeChild(dom.logTerminal.firstChild);
         dom.logTerminal.scrollTop = dom.logTerminal.scrollHeight;
+      }
+
+      // Cetak log sekaligus siarkan ke Firebase agar muncul di HP lain & Laptop
+      function broadcastLog(tagClass, tagText, message, isAlert = false) {
+        const ts = new Date().toTimeString().split(' ')[0];
+        const logId = `${Date.now()}_${DEVICE_ID}`;
+        state.lastSeenLogId = logId;
+        renderLogLine(tagClass, tagText, message, isAlert, ts);
+        return {
+          log_id: logId,
+          log_ts: ts,
+          log_cls: tagClass,
+          log_tag: tagText,
+          log_msg: message,
+          log_alert: isAlert
+        };
       }
 
       // Mengubah tampilan status NEXUS LIVE vs NEXUS OFFLINE
@@ -451,7 +472,7 @@
           dom.connStatusText.textContent = 'NEXUS LIVE';
           dom.connStatusText.style.color = 'var(--emerald)';
           dom.chipWifi.className = 'hw-chip is-on';
-          addLog('hw', 'NEXUS', 'ESP32 terhubung! Telemetri robot aktif.');
+          renderLogLine('hw', 'NEXUS', 'ESP32 terhubung! Telemetri robot aktif.');
         } else if (newState === 'OFFLINE') {
           dom.connDot.className = 'conn-dot error';
           dom.connStatusText.textContent = 'NEXUS OFFLINE';
@@ -459,18 +480,20 @@
           dom.chipWifi.className = 'hw-chip is-off';
           dom.valWifi.textContent = 'OFFLINE';
           dom.valRssi.textContent = '-- dBm';
-          addLog('baterai', 'OFFLINE', 'Koneksi ESP32 terputus / robot mati (> 3.5 detik).', true);
+          renderLogLine('baterai', 'OFFLINE', 'Koneksi ESP32 terputus / robot mati (> 3.5 detik).', true);
         }
       }
 
-      function sendCloudControl(payloadObj) {
+      function sendCloudControl(payloadObj, logMeta = null) {
         dom.hyperIsland.classList.add('tx-flash');
         setTimeout(() => dom.hyperIsland.classList.remove('tx-flash'), 120);
+
+        const bodyObj = logMeta ? Object.assign({}, payloadObj, logMeta) : payloadObj;
 
         fetch(`${FIREBASE_TIM_URL}/control.json`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payloadObj)
+          body: JSON.stringify(bodyObj)
         }).catch(() => {
           setConnectionState('OFFLINE');
         });
@@ -490,13 +513,13 @@
           if (dir === 'STOP') {
             dom.navStateBadge.textContent = 'STOP';
             dom.navStateBadge.style.color = 'var(--crimson)';
-            addLog('gerak', 'MOTOR', 'STOP Darurat');
-            sendCloudControl({ dir: 'STOP', speed: 0 });
+            const logMeta = broadcastLog('gerak', 'MOTOR', 'STOP Darurat');
+            sendCloudControl({ dir: 'STOP', speed: 0 }, logMeta);
           } else {
             dom.navStateBadge.textContent = `${dir} @ ${state.pwmSpeed}`;
             dom.navStateBadge.style.color = 'var(--cyan)';
-            addLog('gerak', 'MOTOR', `${dir} (PWM: ${state.pwmSpeed})`);
-            sendCloudControl({ dir: dir, speed: state.pwmSpeed });
+            const logMeta = broadcastLog('gerak', 'MOTOR', `${dir} (PWM: ${state.pwmSpeed})`);
+            sendCloudControl({ dir: dir, speed: state.pwmSpeed }, logMeta);
           }
         });
 
@@ -524,8 +547,8 @@
         dom.pwmReadout.textContent = `${clamped} / 255 (${pct}%)`;
         document.querySelectorAll('.speed-preset').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.speed) === clamped));
         if (commit) {
-          addLog('speed', 'PWM', `Speed diatur: ${clamped}`);
-          sendCloudControl({ speed: clamped });
+          const logMeta = broadcastLog('speed', 'PWM', `Speed diatur: ${clamped}`);
+          sendCloudControl({ speed: clamped }, logMeta);
         }
       }
       dom.pwmSlider.addEventListener('input', (e) => setPwmSpeed(e.target.value, false));
@@ -542,8 +565,8 @@
           ptrId = e.pointerId;
           try { btn.setPointerCapture(e.pointerId); } catch (_) {}
           btn.classList.add('is-held');
-          addLog(tagClass, tagName, `${label} (Tahan)`);
-          sendCloudControl({ [fieldKey]: holdVal });
+          const logMeta = broadcastLog(tagClass, tagName, `${label} (Tahan)`);
+          sendCloudControl({ [fieldKey]: holdVal }, logMeta);
         });
         const stopHold = (e) => {
           if (e && ptrId !== null && e.pointerId !== ptrId) return;
@@ -583,8 +606,8 @@
         const clamped = Math.max(0, Math.min(100, Math.round(pct)));
         state.gripForce = clamped;
         renderForceMeter();
-        addLog('capit', 'CAPIT', `Kekuatan capitan: ${clamped}%`);
-        sendCloudControl({ grip_force: clamped });
+        const logMeta = broadcastLog('capit', 'CAPIT', `Kekuatan capitan: ${clamped}%`);
+        sendCloudControl({ grip_force: clamped }, logMeta);
       }
       dom.btnForceSub.addEventListener('click', () => setGripForce(state.gripForce - 10));
       dom.btnForceAdd.addEventListener('click', () => setGripForce(state.gripForce + 10));
@@ -594,8 +617,8 @@
       document.querySelectorAll('.btn-mcc').forEach((btn) => {
         btn.addEventListener('click', () => {
           const eventName = btn.dataset.mcc;
-          addLog('hw', 'MCC JURI', `Mengirim checkpoint: ${eventName}`, true);
-          sendCloudControl({ mcc_event: eventName });
+          const logMeta = broadcastLog('hw', 'MCC JURI', `Mengirim checkpoint: ${eventName}`, true);
+          sendCloudControl({ mcc_event: eventName }, logMeta);
         });
       });
 
@@ -612,6 +635,49 @@
 
       dom.btnClearLog.addEventListener('click', () => { dom.logTerminal.innerHTML = ''; });
 
+      // SINKRONISASI CONTROL & LOG ANTAR PERANGKAT (HP 1 <-> HP 2 <-> LAPTOP)
+      function syncSharedControl() {
+        fetch(`${FIREBASE_TIM_URL}/control.json`)
+          .then((res) => res.json())
+          .then((ctrl) => {
+            if (!ctrl) return;
+
+            // Sinkronkan slider kecepatan jika diubah dari HP lain
+            if (typeof ctrl.speed === 'number' && ctrl.speed !== state.pwmSpeed) {
+              setPwmSpeed(ctrl.speed, false);
+            }
+
+            // Sinkronkan status arah navigasi di badge kiri
+            if (typeof ctrl.dir === 'string') {
+              if (ctrl.dir === 'STOP') {
+                dom.navStateBadge.textContent = 'STOP';
+                dom.navStateBadge.style.color = 'var(--emerald)';
+              } else {
+                dom.navStateBadge.textContent = `${ctrl.dir} @ ${state.pwmSpeed}`;
+                dom.navStateBadge.style.color = 'var(--cyan)';
+              }
+            }
+
+            // Tampilkan baris System Log baru yang ditekan dari HP / Laptop lain
+            if (ctrl.log_id && ctrl.log_id !== state.lastSeenLogId) {
+              if (state.lastSeenLogId === null) {
+                // Saat halaman baru dibuka, catat ID terakhir saja tanpa mengulang log lama
+                state.lastSeenLogId = ctrl.log_id;
+              } else {
+                state.lastSeenLogId = ctrl.log_id;
+                renderLogLine(
+                  ctrl.log_cls || 'gerak',
+                  ctrl.log_tag || 'SYNC',
+                  ctrl.log_msg || '',
+                  Boolean(ctrl.log_alert),
+                  ctrl.log_ts || null
+                );
+              }
+            }
+          })
+          .catch(() => {});
+      }
+
       // POLLING TELEMETRI + DETEKSI HEARTBEAT UPTIME ESP32
       function syncTelemetry() {
         fetch(`${FIREBASE_TIM_URL}/telemetry.json`)
@@ -622,21 +688,17 @@
               return;
             }
 
-            // Cek apakah nilai uptime dari ESP32 berubah sejak siklus terakhir
             if (state.lastEspUptime === null) {
               state.lastEspUptime = data.uptime;
               state.lastHeartbeatTime = Date.now();
             } else if (data.uptime !== state.lastEspUptime) {
-              // Uptime berubah => ESP32 benar-benar hidup & mengirim data baru
               state.lastEspUptime = data.uptime;
               state.lastHeartbeatTime = Date.now();
               setConnectionState('LIVE');
             } else if (Date.now() - state.lastHeartbeatTime > HEARTBEAT_TIMEOUT_MS) {
-              // Uptime diam > 3,5 detik => ESP32 mati / terputus
               setConnectionState('OFFLINE');
             }
 
-            // Hanya perbarui angka telemetri & CSV jika ESP32 sedang LIVE
             if (state.connState !== 'LIVE') return;
 
             dom.valWifi.textContent = data.ip || 'ONLINE';
@@ -657,7 +719,7 @@
               const isHot = Boolean(data.hot_spot) || data.obj >= 45.0;
               dom.objTempVal.classList.toggle('is-hot', isHot);
               dom.hyperIsland.classList.toggle('hot-alert', isHot);
-              if (isHot && !state.prevHotSpot) addLog('baterai', 'HOTSPOT', `Titik panas terdeteksi (${data.obj.toFixed(1)}°C)!`, true);
+              if (isHot && !state.prevHotSpot) renderLogLine('baterai', 'HOTSPOT', `Titik panas terdeteksi (${data.obj.toFixed(1)}°C)!`, true);
               state.prevHotSpot = isHot;
             }
 
@@ -703,8 +765,11 @@
       window.addEventListener('DOMContentLoaded', () => {
         evaluateOrientation();
         renderForceMeter();
-        addLog('hw', 'NEXUS', 'Dashboard Cloud Team NEXUS aktif. Memeriksa koneksi ESP32...');
-        setInterval(syncTelemetry, 500);
+        renderLogLine('hw', 'NEXUS', 'Dashboard Cloud Team NEXUS aktif. Memeriksa koneksi ESP32...');
+        setInterval(() => {
+          syncTelemetry();
+          syncSharedControl();
+        }, 500);
       });
     })();
   </script>
