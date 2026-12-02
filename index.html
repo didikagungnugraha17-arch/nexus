@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050811" />
+  <title>MECH-OS // TEAM NEXUS</title>
+  <style>
+    :root {
+      --bg-void: #050811;
+      --bg-card: rgba(13, 21, 38, 0.84);
+      --bg-sub: rgba(6, 10, 19, 0.86);
+      --bg-island: rgba(4, 7, 15, 0.96);
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.14);
+      --cyan-border: rgba(0, 240, 255, 0.36);
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.16);
+      --emerald-border: rgba(16, 185, 129, 0.46);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.16);
+      --amber-border: rgba(245, 158, 11, 0.46);
+      --crimson: #ef4444;
+      --crimson-dim: rgba(239, 68, 68, 0.20);
+      --crimson-border: rgba(239, 68, 68, 0.55);
+      --violet: #a855f7;
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --text-dim: #64748b;
+      --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(ellipse at 50% -10%, rgba(0, 240, 255, 0.14) 0%, transparent 55%),
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px, 24px 24px;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      line-height: 1.25;
+      touch-action: manipulation;
+    }
+
+    .cockpit-shell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 5px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+      gap: 5px;
+    }
+
+    .mono { font-family: var(--font-mono); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    .top-header { display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; width: 100%; }
+
+    .hyper-island {
+      background: var(--bg-island);
+      border: 1px solid var(--cyan-border);
+      border-radius: 999px;
+      padding: 4px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.8), 0 0 18px rgba(0, 240, 255, 0.14);
+      max-width: 100%;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hyper-island.tx-flash { border-color: #ffffff; box-shadow: 0 0 20px rgba(0, 240, 255, 0.45); }
+    .hyper-island.hot-alert { border-color: var(--crimson); box-shadow: 0 0 20px rgba(239, 68, 68, 0.55); }
+
+    .island-pill { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .island-sep { width: 1px; height: 14px; background: rgba(148, 163, 184, 0.25); flex-shrink: 0; }
+
+    .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .conn-dot.error { background: var(--crimson); box-shadow: 0 0 8px var(--crimson); }
+
+    .lbl-micro { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; color: var(--text-dim); }
+    .temp-amb { color: var(--cyan); font-size: 11px; }
+    .temp-obj { color: var(--amber); font-size: 11px; }
+    .temp-obj.is-hot { color: var(--crimson); }
+    .rtc-clock { color: #f8fafc; font-size: 11px; }
+    .rtc-date { color: var(--text-sub); font-size: 9.5px; font-weight: 700; }
+
+    .bat-shell { width: 20px; height: 10px; border: 1.5px solid #94a3b8; border-radius: 3px; padding: 1px; display: flex; align-items: center; }
+    .bat-fill { height: 100%; width: 85%; background: var(--emerald); border-radius: 1px; }
+
+    .hw-strip { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; width: 100%; }
+    .hw-chip {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 7px;
+      background: rgba(13, 21, 38, 0.9); border: 1px solid var(--border-subtle); font-size: 9.5px; font-weight: 800; color: var(--text-sub);
+    }
+    .hw-chip.is-on { border-color: var(--emerald-border); background: rgba(16, 185, 129, 0.10); color: #e2e8f0; }
+    .hw-chip.is-on .hw-val { color: var(--emerald); }
+    .hw-chip.is-off { border-color: var(--crimson-border); background: rgba(239, 68, 68, 0.14); color: #fecdd3; }
+    .hw-chip.is-off .hw-val { color: var(--crimson); }
+
+    .btn-csv {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 7px;
+      background: var(--emerald-dim); border: 1px solid var(--emerald-border); color: #6ee7b7;
+      font-family: var(--font-mono); font-size: 9.5px; font-weight: 800; cursor: pointer;
+    }
+
+    .workspace-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.04fr 0.94fr 1.18fr; gap: 8px; width: 100%; }
+
+    .hud-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 7px 9px;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 0; position: relative;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .card-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
+    .card-title { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cyan); display: flex; align-items: center; gap: 5px; }
+    .pip { width: 6px; height: 6px; border-radius: 1.5px; background: var(--cyan); }
+
+    .dpad-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 2px 0; }
+    .dpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 5px; width: min(100%, 168px); height: min(100%, 138px); touch-action: none; }
+
+    .btn-dir {
+      background: linear-gradient(180deg, rgba(28, 41, 68, 0.95) 0%, rgba(13, 20, 35, 0.98) 100%);
+      border: 1px solid rgba(0, 240, 255, 0.30); border-radius: 10px; color: var(--text-main);
+      font-size: 10px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      cursor: pointer; touch-action: none;
+    }
+    .btn-dir svg { width: 14px; height: 14px; stroke-width: 2.6; }
+    .btn-dir.active, .btn-dir:active { background: rgba(0, 240, 255, 0.38); border-color: var(--cyan); color: #ffffff; }
+    .btn-stop { background: rgba(239, 68, 68, 0.28); border-color: var(--crimson-border); color: #fecaca; border-radius: 50%; }
+    .btn-stop.active, .btn-stop:active { background: var(--crimson); color: #ffffff; }
+
+    .sub-box { background: var(--bg-sub); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .sub-label { font-size: 9.5px; font-weight: 800; letter-spacing: 0.05em; color: var(--text-sub); text-transform: uppercase; }
+
+    .pwm-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--amber), var(--crimson)); outline: none; }
+    .pwm-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #ffffff; border: 2.5px solid var(--cyan); }
+
+    .speed-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+    .mini-btn { background: rgba(24, 35, 58, 0.94); border: 1px solid rgba(148, 163, 184, 0.24); border-radius: 6px; color: var(--text-main); font-family: var(--font-mono); font-size: 9px; font-weight: 800; padding: 3.5px 0; text-align: center; cursor: pointer; }
+    .mini-btn.is-active { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+
+    .btn-clear { background: var(--crimson-dim); border: 1px solid var(--crimson-border); color: #fecaca; border-radius: 6px; padding: 2px 7px; font-family: var(--font-mono); font-size: 9px; font-weight: 800; cursor: pointer; }
+    .log-terminal { flex: 1; min-height: 0; margin-top: 5px; background: rgba(3, 6, 12, 0.92); border: 1px solid rgba(0, 240, 255, 0.16); border-radius: 10px; padding: 6px 7px; overflow-y: auto; font-family: var(--font-mono); font-size: 9.8px; line-height: 1.42; display: flex; flex-direction: column; gap: 3px; }
+    .log-row { border-bottom: 1px dashed rgba(148, 163, 184, 0.12); padding-bottom: 2px; word-break: break-word; }
+    .log-row.is-alert { background: rgba(239, 68, 68, 0.14); border-left: 2px solid var(--crimson); padding: 2px 4px; border-radius: 4px; color: #fecdd3; }
+    .log-ts { color: var(--text-dim); }
+    .tag-gerak { color: var(--cyan); font-weight: 800; }
+    .tag-speed { color: var(--amber); font-weight: 800; }
+    .tag-servo { color: #c084fc; font-weight: 800; }
+    .tag-capit { color: var(--emerald); font-weight: 800; }
+    .tag-hw { color: #38bdf8; font-weight: 800; }
+    .tag-baterai { color: var(--crimson); font-weight: 800; }
+
+    .arm-stack { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding-top: 4px; }
+    .servo-track { width: 100%; height: 6px; background: #04070f; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.2); overflow: hidden; }
+    .servo-fill { height: 100%; width: 50%; background: linear-gradient(90deg, var(--cyan), var(--violet)); transition: width 0.12s ease-out; }
+    .pair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .mcc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+
+    .btn-action {
+      background: linear-gradient(180deg, rgba(28, 41, 68, 0.95) 0%, rgba(13, 20, 35, 0.98) 100%);
+      border: 1px solid rgba(0, 240, 255, 0.30); border-radius: 8px; color: var(--text-main);
+      font-size: 9.5px; font-weight: 800; padding: 6px 4px; cursor: pointer; touch-action: none;
+    }
+    .btn-action:active, .btn-action.is-held { background: var(--cyan); color: #031018; }
+    .btn-action.open-on { background: rgba(16, 185, 129, 0.30); border-color: var(--emerald); }
+    .btn-action.close-btn { border-color: var(--amber-border); color: #fde68a; }
+    .btn-action.close-on { background: rgba(245, 158, 11, 0.32); border-color: var(--amber); color: #ffffff; }
+    .btn-mcc { background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(168, 85, 247, 0.5); color: #e9d5ff; font-size: 9px; padding: 5px 2px; border-radius: 7px; font-weight: 800; cursor: pointer; }
+    .btn-mcc:active { background: var(--violet); color: #fff; }
+
+    .jaw-badge { padding: 1.5px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: 9px; font-weight: 800; background: var(--emerald-dim); border: 1px solid var(--emerald-border); color: var(--emerald); }
+    .jaw-badge.is-closed { background: var(--amber-dim); border-color: var(--amber-border); color: var(--amber); }
+
+    .seg-meter { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; height: 8px; padding: 1px; background: #04070f; border-radius: 4px; border: 1px solid rgba(148, 163, 184, 0.2); }
+    .seg-cell { border-radius: 2px; background: rgba(148, 163, 184, 0.14); }
+    .seg-cell.lit-low { background: var(--emerald); }
+    .seg-cell.lit-mid { background: var(--amber); }
+    .seg-cell.lit-high { background: var(--crimson); }
+    .force-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+
+    .portrait-guard { position: fixed; inset: 0; z-index: 999; background: rgba(5, 8, 17, 0.96); display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; gap: 12px; }
+    .portrait-guard.show { display: flex; }
+  </style>
+</head>
+<body>
+
+  <div id="portraitGuard" class="portrait-guard">
+    <h2 style="font-size: 16px; font-weight: 800; color: var(--cyan);">PUTAR HP KE MODE LANDSCAPE</h2>
+    <p style="font-size: 12px; color: var(--text-sub); max-width: 320px;">Dashboard <strong>TEAM NEXUS</strong> menggunakan tampilan horizontal penuh agar seluruh kontrol dan telemetri terlihat bersamaan.</p>
+    <button type="button" id="btnBypassPortrait" class="btn-csv" style="padding: 6px 14px;">Tetap Tampilkan</button>
+  </div>
+
+  <div class="cockpit-shell">
+    <header class="top-header">
+      <div id="hyperIsland" class="hyper-island">
+        <div class="island-pill">
+          <span id="connDot" class="conn-dot"></span>
+          <span id="connStatusText" class="mono" style="font-size: 10.5px; color: var(--cyan);">NEXUS CLOUD</span>
+        </div>
+
+        <div class="island-sep"></div>
+
+        <div class="island-pill">
+          <span class="lbl-micro">AMB</span>
+          <span id="ambTempVal" class="mono temp-amb">--.-°C</span>
+          <span class="lbl-micro" style="margin-left: 3px;">OBJ</span>
+          <span id="objTempVal" class="mono temp-obj">--.-°C</span>
+        </div>
+
+        <div class="island-sep"></div>
+
+        <div class="island-pill">
+          <span id="rtcClockVal" class="mono rtc-clock">00:00:00</span>
+          <span id="rtcDateVal" class="mono rtc-date">2026-12-02</span>
+        </div>
+
+        <div class="island-sep"></div>
+
+        <div class="island-pill">
+          <div class="bat-shell"><div id="batFillBar" class="bat-fill" style="width: 85%;"></div></div>
+          <span id="batReadout" class="mono" style="font-size: 10.5px; color: var(--emerald);">85% (8.1V)</span>
+        </div>
+      </div>
+
+      <div class="hw-strip">
+        <div id="chipWifi" class="hw-chip is-on">WIFI: <span id="valWifi" class="hw-val">CONNECTING</span></div>
+        <div id="chipRssi" class="hw-chip is-on">RSSI: <span id="valRssi" class="hw-val">-- dBm</span></div>
+        <div id="chipMlx" class="hw-chip is-on">MLX90614: <span id="valMlx" class="hw-val">--</span></div>
+        <div id="chipRtc" class="hw-chip is-on">RTC: <span id="valRtc" class="hw-val">--</span></div>
+        <div id="chipSd" class="hw-chip is-on">SD: <span id="valSd" class="hw-val">--</span></div>
+        <button type="button" id="btnDownloadCsv" class="btn-csv">⬇ UNDUH LOG CSV (<span id="csvCountVal">0</span>)</button>
+      </div>
+    </header>
+
+    <main class="workspace-grid">
+      <!-- KOLOM KIRI: NAVIGASI D-PAD & PWM SPEED -->
+      <section class="hud-card">
+        <div class="card-head">
+          <div class="card-title"><span class="pip"></span>Navigasi Robot</div>
+          <span id="navStateBadge" class="mono" style="font-size: 10px; color: var(--emerald);">STANDBY</span>
+        </div>
+
+        <div class="dpad-stage">
+          <div id="dpadGrid" class="dpad-grid">
+            <div></div>
+            <button type="button" class="btn-dir" data-dir="ATAS">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"/></svg>
+              <span>ATAS</span>
+            </button>
+            <div></div>
+            <button type="button" class="btn-dir" data-dir="KIRI">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 18 9 12 15 6"/></svg>
+              <span>KIRI</span>
+            </button>
+            <button type="button" class="btn-dir btn-stop" data-dir="STOP">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+              <span>STOP</span>
+            </button>
+            <button type="button" class="btn-dir" data-dir="KANAN">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="9 18 15 12 9 6"/></svg>
+              <span>KANAN</span>
+            </button>
+            <div></div>
+            <button type="button" class="btn-dir" data-dir="BAWAH">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"/></svg>
+              <span>BAWAH</span>
+            </button>
+            <div></div>
+          </div>
+        </div>
+
+        <div class="sub-box">
+          <div class="row-between">
+            <span class="sub-label">PWM SPEED (0-255)</span>
+            <span id="pwmReadout" class="mono" style="font-size: 10.5px; color: var(--cyan);">180 / 255 (71%)</span>
+          </div>
+          <input type="range" id="pwmSlider" class="pwm-slider" min="0" max="255" value="180" />
+          <div class="speed-grid">
+            <button type="button" id="btnSpeedMinus" class="mini-btn">-15</button>
+            <button type="button" class="mini-btn speed-preset" data-speed="0">0</button>
+            <button type="button" class="mini-btn speed-preset" data-speed="100">100</button>
+            <button type="button" class="mini-btn speed-preset is-active" data-speed="180">180</button>
+            <button type="button" class="mini-btn speed-preset" data-speed="255">255</button>
+            <button type="button" id="btnSpeedPlus" class="mini-btn">+15</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- KOLOM TENGAH: SYSTEM LOG REAL-TIME -->
+      <section class="hud-card">
+        <div class="card-head">
+          <div class="card-title"><span class="pip" style="background: var(--emerald);"></span>System Log // NEXUS</div>
+          <button type="button" id="btnClearLog" class="btn-clear">CLEAR</button>
+        </div>
+        <div id="logTerminal" class="log-terminal"></div>
+      </section>
+
+      <!-- KOLOM KANAN: SERVO LENGAN, CAPIT & LAPORAN MCC JURI -->
+      <section class="hud-card">
+        <div class="card-head">
+          <div class="card-title"><span class="pip" style="background: var(--violet);"></span>Lengan, Capit &amp; Misi</div>
+          <span id="jawBadge" class="jaw-badge">TERBUKA</span>
+        </div>
+
+        <div class="arm-stack">
+          <div class="sub-box">
+            <div class="row-between">
+              <span class="sub-label">SERVO LENGAN (GPIO 23)</span>
+              <span id="servoAngleText" class="mono" style="font-size: 11px; color: var(--cyan);">90°</span>
+            </div>
+            <div class="servo-track"><div id="servoFillBar" class="servo-fill" style="width: 50%;"></div></div>
+            <div class="pair-grid">
+              <button type="button" id="btnServoDown" class="btn-action">▼ TURUN (TAHAN)</button>
+              <button type="button" id="btnServoUp" class="btn-action">▲ NAIK (TAHAN)</button>
+            </div>
+          </div>
+
+          <div class="sub-box">
+            <div class="pair-grid">
+              <button type="button" id="btnGripOpen" class="btn-action open-on">BUKA CAPIT</button>
+              <button type="button" id="btnGripClose" class="btn-action close-btn">TUTUP CAPIT</button>
+            </div>
+            <div class="row-between">
+              <span class="sub-label">KEKUATAN CAPIT</span>
+              <span id="gripForcePctText" class="mono" style="font-size: 10.5px; color: var(--amber);">50%</span>
+            </div>
+            <div id="segMeter" class="seg-meter"></div>
+            <div class="force-grid">
+              <button type="button" id="btnForceSub" class="mini-btn">-10%</button>
+              <button type="button" class="mini-btn force-preset" data-force="0">0%</button>
+              <button type="button" class="mini-btn force-preset is-active" data-force="50">50%</button>
+              <button type="button" class="mini-btn force-preset" data-force="100">100%</button>
+              <button type="button" id="btnForceAdd" class="mini-btn">+10%</button>
+            </div>
+          </div>
+
+          <!-- TOMBOL LAPOR CHECKPOINT KE MCC JURI (VIA ESP32) -->
+          <div class="sub-box">
+            <span class="sub-label">KIRIM NOTIFIKASI MCC JURI</span>
+            <div class="mcc-grid">
+              <button type="button" class="btn-mcc" data-mcc="Hotspot Detected">🔥 HOTSPOT</button>
+              <button type="button" class="btn-mcc" data-mcc="Victim Found">🧍 VICTIM</button>
+              <button type="button" class="btn-mcc" data-mcc="Rescue Completed">🚁 HELIPAD</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // URL DATABASE REALTIME TIM NEXUS
+      const FIREBASE_TIM_URL = "https://nexus-garuda-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+      const state = {
+        pwmSpeed: 180,
+        servoAngle: 90,
+        gripClosed: false,
+        gripForce: 50,
+        prevHotSpot: false,
+        csvRows: ['Timestamp_RTC,Suhu_Ambient_C,Suhu_Objek_C,Baterai_V,Baterai_Pct'],
+        portraitBypassed: false
+      };
+
+      const dom = {
+        portraitGuard: document.getElementById('portraitGuard'),
+        btnBypassPortrait: document.getElementById('btnBypassPortrait'),
+        hyperIsland: document.getElementById('hyperIsland'),
+        connDot: document.getElementById('connDot'),
+        connStatusText: document.getElementById('connStatusText'),
+        ambTempVal: document.getElementById('ambTempVal'),
+        objTempVal: document.getElementById('objTempVal'),
+        rtcClockVal: document.getElementById('rtcClockVal'),
+        rtcDateVal: document.getElementById('rtcDateVal'),
+        batFillBar: document.getElementById('batFillBar'),
+        batReadout: document.getElementById('batReadout'),
+        chipWifi: document.getElementById('chipWifi'), valWifi: document.getElementById('valWifi'),
+        chipRssi: document.getElementById('chipRssi'), valRssi: document.getElementById('valRssi'),
+        chipMlx: document.getElementById('chipMlx'), valMlx: document.getElementById('valMlx'),
+        chipRtc: document.getElementById('chipRtc'), valRtc: document.getElementById('valRtc'),
+        chipSd: document.getElementById('chipSd'), valSd: document.getElementById('valSd'),
+        btnDownloadCsv: document.getElementById('btnDownloadCsv'),
+        csvCountVal: document.getElementById('csvCountVal'),
+        navStateBadge: document.getElementById('navStateBadge'),
+        pwmReadout: document.getElementById('pwmReadout'),
+        pwmSlider: document.getElementById('pwmSlider'),
+        btnSpeedMinus: document.getElementById('btnSpeedMinus'),
+        btnSpeedPlus: document.getElementById('btnSpeedPlus'),
+        logTerminal: document.getElementById('logTerminal'),
+        btnClearLog: document.getElementById('btnClearLog'),
+        jawBadge: document.getElementById('jawBadge'),
+        servoAngleText: document.getElementById('servoAngleText'),
+        servoFillBar: document.getElementById('servoFillBar'),
+        btnServoDown: document.getElementById('btnServoDown'),
+        btnServoUp: document.getElementById('btnServoUp'),
+        btnGripOpen: document.getElementById('btnGripOpen'),
+        btnGripClose: document.getElementById('btnGripClose'),
+        gripForcePctText: document.getElementById('gripForcePctText'),
+        segMeter: document.getElementById('segMeter'),
+        btnForceSub: document.getElementById('btnForceSub'),
+        btnForceAdd: document.getElementById('btnForceAdd')
+      };
+
+      function addLog(tagClass, tagText, message, isAlert = false) {
+        const now = new Date();
+        const ts = now.toTimeString().split(' ')[0];
+        const row = document.createElement('div');
+        row.className = isAlert ? 'log-row is-alert' : 'log-row';
+        row.innerHTML = `<span class="log-ts">[${ts}]</span> <span class="tag-${tagClass}">[${tagText}]</span> ${message}`;
+        dom.logTerminal.appendChild(row);
+        while (dom.logTerminal.children.length > 80) dom.logTerminal.removeChild(dom.logTerminal.firstChild);
+        dom.logTerminal.scrollTop = dom.logTerminal.scrollHeight;
+      }
+
+      function sendCloudControl(payloadObj) {
+        dom.hyperIsland.classList.add('tx-flash');
+        setTimeout(() => dom.hyperIsland.classList.remove('tx-flash'), 120);
+
+        fetch(`${FIREBASE_TIM_URL}/control.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payloadObj)
+        }).catch(() => {
+          dom.connDot.className = 'conn-dot error';
+          dom.connStatusText.textContent = 'OFFLINE';
+        });
+      }
+
+      // D-PAD NAVIGASI
+      document.querySelectorAll('.btn-dir').forEach((btn) => {
+        const dir = btn.dataset.dir;
+        let ptrId = null;
+
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          ptrId = e.pointerId;
+          try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+          btn.classList.add('active');
+
+          if (dir === 'STOP') {
+            dom.navStateBadge.textContent = 'STOP';
+            dom.navStateBadge.style.color = 'var(--crimson)';
+            addLog('gerak', 'MOTOR', 'STOP Darurat');
+            sendCloudControl({ dir: 'STOP', speed: 0 });
+          } else {
+            dom.navStateBadge.textContent = `${dir} @ ${state.pwmSpeed}`;
+            dom.navStateBadge.style.color = 'var(--cyan)';
+            addLog('gerak', 'MOTOR', `${dir} (PWM: ${state.pwmSpeed})`);
+            sendCloudControl({ dir: dir, speed: state.pwmSpeed });
+          }
+        });
+
+        const onUp = (e) => {
+          if (ptrId !== null && e.pointerId !== ptrId) return;
+          ptrId = null;
+          if (!btn.classList.contains('active')) return;
+          btn.classList.remove('active');
+          if (dir !== 'STOP') {
+            dom.navStateBadge.textContent = 'STOP';
+            dom.navStateBadge.style.color = 'var(--emerald)';
+            sendCloudControl({ dir: 'STOP', speed: state.pwmSpeed });
+          }
+        };
+        btn.addEventListener('pointerup', onUp);
+        btn.addEventListener('pointercancel', onUp);
+      });
+
+      // PWM SPEED
+      function setPwmSpeed(val, commit = true) {
+        const clamped = Math.max(0, Math.min(255, Math.round(Number(val) || 0)));
+        state.pwmSpeed = clamped;
+        const pct = Math.round((clamped / 255) * 100);
+        dom.pwmSlider.value = clamped;
+        dom.pwmReadout.textContent = `${clamped} / 255 (${pct}%)`;
+        document.querySelectorAll('.speed-preset').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.speed) === clamped));
+        if (commit) {
+          addLog('speed', 'PWM', `Speed diatur: ${clamped}`);
+          sendCloudControl({ speed: clamped });
+        }
+      }
+      dom.pwmSlider.addEventListener('input', (e) => setPwmSpeed(e.target.value, false));
+      dom.pwmSlider.addEventListener('change', (e) => setPwmSpeed(e.target.value, true));
+      dom.btnSpeedMinus.addEventListener('click', () => setPwmSpeed(state.pwmSpeed - 15, true));
+      dom.btnSpeedPlus.addEventListener('click', () => setPwmSpeed(state.pwmSpeed + 15, true));
+      document.querySelectorAll('.speed-preset').forEach((b) => b.addEventListener('click', () => setPwmSpeed(Number(b.dataset.speed), true)));
+
+      // HOLD SERVO LENGAN & CAPIT
+      function bindHold(btn, fieldKey, holdVal, label, tagClass, tagName) {
+        let ptrId = null;
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          ptrId = e.pointerId;
+          try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+          btn.classList.add('is-held');
+          addLog(tagClass, tagName, `${label} (Tahan)`);
+          sendCloudControl({ [fieldKey]: holdVal });
+        });
+        const stopHold = (e) => {
+          if (e && ptrId !== null && e.pointerId !== ptrId) return;
+          ptrId = null;
+          if (!btn.classList.contains('is-held')) return;
+          btn.classList.remove('is-held');
+          sendCloudControl({ [fieldKey]: 0 });
+        };
+        btn.addEventListener('pointerup', stopHold);
+        btn.addEventListener('pointercancel', stopHold);
+      }
+
+      bindHold(dom.btnServoUp, 'arm_hold', 1, 'Lengan NAIK', 'servo', 'SERVO2');
+      bindHold(dom.btnServoDown, 'arm_hold', -1, 'Lengan TURUN', 'servo', 'SERVO2');
+      bindHold(dom.btnGripOpen, 'grip_hold', 1, 'Capit BUKA', 'capit', 'SERVO1');
+      bindHold(dom.btnGripClose, 'grip_hold', -1, 'Capit TUTUP', 'capit', 'SERVO1');
+
+      // METER KEKUATAN CAPIT
+      for (let i = 0; i < 10; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'seg-cell';
+        dom.segMeter.appendChild(cell);
+      }
+
+      function renderForceMeter() {
+        const pct = state.gripForce;
+        dom.gripForcePctText.textContent = `${pct}%`;
+        const litCount = Math.round(pct / 10);
+        Array.from(dom.segMeter.children).forEach((cell, i) => {
+          cell.className = 'seg-cell';
+          if (i < litCount) cell.classList.add(pct <= 30 ? 'lit-low' : (pct <= 70 ? 'lit-mid' : 'lit-high'));
+        });
+        document.querySelectorAll('.force-preset').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.force) === pct));
+      }
+
+      function setGripForce(pct) {
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        state.gripForce = clamped;
+        renderForceMeter();
+        addLog('capit', 'CAPIT', `Kekuatan capitan: ${clamped}%`);
+        sendCloudControl({ grip_force: clamped });
+      }
+      dom.btnForceSub.addEventListener('click', () => setGripForce(state.gripForce - 10));
+      dom.btnForceAdd.addEventListener('click', () => setGripForce(state.gripForce + 10));
+      document.querySelectorAll('.force-preset').forEach((b) => b.addEventListener('click', () => setGripForce(Number(b.dataset.force))));
+
+      // TOMBOL LAPOR CHECKPOINT MCC JURI
+      document.querySelectorAll('.btn-mcc').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const eventName = btn.dataset.mcc;
+          addLog('hw', 'MCC JURI', `Mengirim checkpoint: ${eventName}`, true);
+          sendCloudControl({ mcc_event: eventName });
+        });
+      });
+
+      // DOWNLOAD CSV
+      dom.btnDownloadCsv.addEventListener('click', () => {
+        const blob = new Blob([state.csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'NEXUS_Telemetry_Log.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      dom.btnClearLog.addEventListener('click', () => { dom.logTerminal.innerHTML = ''; });
+
+      // POLLING TELEMETRI DARI FIREBASE TIM NEXUS
+      function syncTelemetry() {
+        fetch(`${FIREBASE_TIM_URL}/telemetry.json`)
+          .then((res) => res.json())
+          .then((data) => {
+            if (!data) return;
+            dom.connDot.className = 'conn-dot';
+            dom.connStatusText.textContent = 'NEXUS LIVE';
+
+            dom.valWifi.textContent = data.ip || 'ONLINE';
+            dom.valRssi.textContent = `${data.rssi ?? '--'} dBm`;
+            dom.valMlx.textContent = data.mlx_ok ? 'ON' : 'OFF';
+            dom.valRtc.textContent = data.rtc_ok ? 'ON' : 'OFF';
+            dom.valSd.textContent = data.sd_ok ? 'REC' : 'OFF';
+
+            if (typeof data.amb === 'number') dom.ambTempVal.textContent = `${data.amb.toFixed(1)}°C`;
+            if (typeof data.obj === 'number') {
+              dom.objTempVal.textContent = `${data.obj.toFixed(1)}°C`;
+              const isHot = Boolean(data.hot_spot) || data.obj >= 45.0;
+              dom.objTempVal.classList.toggle('is-hot', isHot);
+              dom.hyperIsland.classList.toggle('hot-alert', isHot);
+              if (isHot && !state.prevHotSpot) addLog('baterai', 'HOTSPOT', `Titik panas terdeteksi (${data.obj.toFixed(1)}°C)!`, true);
+              state.prevHotSpot = isHot;
+            }
+
+            if (typeof data.rtc === 'string' && data.rtc.includes(' ')) {
+              const [tgl, jam] = data.rtc.split(' ');
+              dom.rtcDateVal.textContent = tgl;
+              dom.rtcClockVal.textContent = jam;
+            }
+
+            if (typeof data.bat_pct === 'number' && typeof data.bat_v === 'number') {
+              dom.batFillBar.style.width = `${data.bat_pct}%`;
+              dom.batReadout.textContent = `${data.bat_pct}% (${data.bat_v.toFixed(1)}V)`;
+            }
+
+            if (typeof data.arm_angle === 'number') {
+              dom.servoAngleText.textContent = `${data.arm_angle}°`;
+              dom.servoFillBar.style.width = `${(data.arm_angle / 180) * 100}%`;
+            }
+
+            if (typeof data.grip_force === 'number') {
+              state.gripForce = data.grip_force;
+              renderForceMeter();
+              const isClosed = data.grip_state === 'CLOSE';
+              dom.jawBadge.textContent = isClosed ? 'TERTUTUP' : 'TERBUKA';
+              dom.jawBadge.classList.toggle('is-closed', isClosed);
+            }
+
+            state.csvRows.push(`${data.rtc || ''},${data.amb || 0},${data.obj || 0},${data.bat_v || 0},${data.bat_pct || 0}`);
+            dom.csvCountVal.textContent = state.csvRows.length - 1;
+          })
+          .catch(() => {
+            dom.connDot.className = 'conn-dot error';
+            dom.connStatusText.textContent = 'DISCONNECTED';
+          });
+      }
+
+      function evaluateOrientation() {
+        const isPortrait = window.innerHeight > window.innerWidth;
+        dom.portraitGuard.classList.toggle('show', isPortrait && !state.portraitBypassed);
+      }
+
+      dom.btnBypassPortrait.addEventListener('click', () => { state.portraitBypassed = true; evaluateOrientation(); });
+      window.addEventListener('resize', evaluateOrientation);
+      window.addEventListener('DOMContentLoaded', () => {
+        evaluateOrientation();
+        renderForceMeter();
+        addLog('hw', 'NEXUS', 'Dashboard Cloud Team NEXUS aktif. Siap terhubung ke robot.');
+        setInterval(syncTelemetry, 600);
+      });
+    })();
+  </script>
+</body>
+</html>
