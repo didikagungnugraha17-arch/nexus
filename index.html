@@ -92,6 +92,7 @@
     .island-sep { width: 1px; height: 14px; background: rgba(148, 163, 184, 0.25); flex-shrink: 0; }
 
     .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .conn-dot.wait { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
     .conn-dot.error { background: var(--crimson); box-shadow: 0 0 8px var(--crimson); }
 
     .lbl-micro { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; color: var(--text-dim); }
@@ -213,8 +214,8 @@
     <header class="top-header">
       <div id="hyperIsland" class="hyper-island">
         <div class="island-pill">
-          <span id="connDot" class="conn-dot"></span>
-          <span id="connStatusText" class="mono" style="font-size: 10.5px; color: var(--cyan);">NEXUS CLOUD</span>
+          <span id="connDot" class="conn-dot wait"></span>
+          <span id="connStatusText" class="mono" style="font-size: 10.5px; color: var(--amber);">NEXUS CHECK</span>
         </div>
 
         <div class="island-sep"></div>
@@ -242,7 +243,7 @@
       </div>
 
       <div class="hw-strip">
-        <div id="chipWifi" class="hw-chip is-on">WIFI: <span id="valWifi" class="hw-val">CONNECTING</span></div>
+        <div id="chipWifi" class="hw-chip is-off">WIFI: <span id="valWifi" class="hw-val">CHECKING</span></div>
         <div id="chipRssi" class="hw-chip is-on">RSSI: <span id="valRssi" class="hw-val">-- dBm</span></div>
         <div id="chipMlx" class="hw-chip is-on">MLX90614: <span id="valMlx" class="hw-val">--</span></div>
         <div id="chipRtc" class="hw-chip is-on">RTC: <span id="valRtc" class="hw-val">--</span></div>
@@ -381,8 +382,14 @@
         gripForce: 50,
         prevHotSpot: false,
         csvRows: ['Timestamp_RTC,Suhu_Ambient_C,Suhu_Objek_C,Baterai_V,Baterai_Pct'],
-        portraitBypassed: false
+        portraitBypassed: false,
+        // Variabel Heartbeat ESP32
+        lastEspUptime: null,
+        lastHeartbeatTime: 0,
+        connState: 'INIT' // 'INIT' | 'LIVE' | 'OFFLINE'
       };
+
+      const HEARTBEAT_TIMEOUT_MS = 3500; // Jika uptime ESP32 berhenti > 3,5 detik => NEXUS OFFLINE
 
       const dom = {
         portraitGuard: document.getElementById('portraitGuard'),
@@ -434,6 +441,28 @@
         dom.logTerminal.scrollTop = dom.logTerminal.scrollHeight;
       }
 
+      // Mengubah tampilan status NEXUS LIVE vs NEXUS OFFLINE
+      function setConnectionState(newState) {
+        if (state.connState === newState) return;
+        state.connState = newState;
+
+        if (newState === 'LIVE') {
+          dom.connDot.className = 'conn-dot';
+          dom.connStatusText.textContent = 'NEXUS LIVE';
+          dom.connStatusText.style.color = 'var(--emerald)';
+          dom.chipWifi.className = 'hw-chip is-on';
+          addLog('hw', 'NEXUS', 'ESP32 terhubung! Telemetri robot aktif.');
+        } else if (newState === 'OFFLINE') {
+          dom.connDot.className = 'conn-dot error';
+          dom.connStatusText.textContent = 'NEXUS OFFLINE';
+          dom.connStatusText.style.color = 'var(--crimson)';
+          dom.chipWifi.className = 'hw-chip is-off';
+          dom.valWifi.textContent = 'OFFLINE';
+          dom.valRssi.textContent = '-- dBm';
+          addLog('baterai', 'OFFLINE', 'Koneksi ESP32 terputus / robot mati (> 3.5 detik).', true);
+        }
+      }
+
       function sendCloudControl(payloadObj) {
         dom.hyperIsland.classList.add('tx-flash');
         setTimeout(() => dom.hyperIsland.classList.remove('tx-flash'), 120);
@@ -443,8 +472,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payloadObj)
         }).catch(() => {
-          dom.connDot.className = 'conn-dot error';
-          dom.connStatusText.textContent = 'OFFLINE';
+          setConnectionState('OFFLINE');
         });
       }
 
@@ -584,20 +612,44 @@
 
       dom.btnClearLog.addEventListener('click', () => { dom.logTerminal.innerHTML = ''; });
 
-      // POLLING TELEMETRI DARI FIREBASE TIM NEXUS
+      // POLLING TELEMETRI + DETEKSI HEARTBEAT UPTIME ESP32
       function syncTelemetry() {
         fetch(`${FIREBASE_TIM_URL}/telemetry.json`)
           .then((res) => res.json())
           .then((data) => {
-            if (!data) return;
-            dom.connDot.className = 'conn-dot';
-            dom.connStatusText.textContent = 'NEXUS LIVE';
+            if (!data || typeof data.uptime === 'undefined') {
+              setConnectionState('OFFLINE');
+              return;
+            }
+
+            // Cek apakah nilai uptime dari ESP32 berubah sejak siklus terakhir
+            if (state.lastEspUptime === null) {
+              state.lastEspUptime = data.uptime;
+              state.lastHeartbeatTime = Date.now();
+            } else if (data.uptime !== state.lastEspUptime) {
+              // Uptime berubah => ESP32 benar-benar hidup & mengirim data baru
+              state.lastEspUptime = data.uptime;
+              state.lastHeartbeatTime = Date.now();
+              setConnectionState('LIVE');
+            } else if (Date.now() - state.lastHeartbeatTime > HEARTBEAT_TIMEOUT_MS) {
+              // Uptime diam > 3,5 detik => ESP32 mati / terputus
+              setConnectionState('OFFLINE');
+            }
+
+            // Hanya perbarui angka telemetri & CSV jika ESP32 sedang LIVE
+            if (state.connState !== 'LIVE') return;
 
             dom.valWifi.textContent = data.ip || 'ONLINE';
             dom.valRssi.textContent = `${data.rssi ?? '--'} dBm`;
+
             dom.valMlx.textContent = data.mlx_ok ? 'ON' : 'OFF';
+            dom.chipMlx.className = data.mlx_ok ? 'hw-chip is-on' : 'hw-chip is-off';
+
             dom.valRtc.textContent = data.rtc_ok ? 'ON' : 'OFF';
+            dom.chipRtc.className = data.rtc_ok ? 'hw-chip is-on' : 'hw-chip is-off';
+
             dom.valSd.textContent = data.sd_ok ? 'REC' : 'OFF';
+            dom.chipSd.className = data.sd_ok ? 'hw-chip is-on' : 'hw-chip is-off';
 
             if (typeof data.amb === 'number') dom.ambTempVal.textContent = `${data.amb.toFixed(1)}°C`;
             if (typeof data.obj === 'number') {
@@ -637,8 +689,7 @@
             dom.csvCountVal.textContent = state.csvRows.length - 1;
           })
           .catch(() => {
-            dom.connDot.className = 'conn-dot error';
-            dom.connStatusText.textContent = 'DISCONNECTED';
+            setConnectionState('OFFLINE');
           });
       }
 
@@ -652,8 +703,8 @@
       window.addEventListener('DOMContentLoaded', () => {
         evaluateOrientation();
         renderForceMeter();
-        addLog('hw', 'NEXUS', 'Dashboard Cloud Team NEXUS aktif. Siap terhubung ke robot.');
-        setInterval(syncTelemetry, 600);
+        addLog('hw', 'NEXUS', 'Dashboard Cloud Team NEXUS aktif. Memeriksa koneksi ESP32...');
+        setInterval(syncTelemetry, 500);
       });
     })();
   </script>
