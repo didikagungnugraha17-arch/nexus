@@ -204,7 +204,6 @@
     .bat-shell { width: 18px; height: 9px; border: 1.5px solid #94a3b8; border-radius: 3px; padding: 1px; display: flex; align-items: center; }
     .bat-fill { height: 100%; width: 85%; background: var(--emerald); border-radius: 1px; }
 
-    /* Blok info status/perangkat dirapikan & ditengahkan agar ringkas */
     .hw-strip {
       display: flex;
       align-items: center;
@@ -243,7 +242,7 @@
       font-family: var(--font-mono); font-size: 8.5px; font-weight: 800; cursor: pointer;
     }
 
-    /* ================= BODI STIK PLAYSTATION (KONTROL GERAK & SERVO BESAR DI TENGAH) ================= */
+    /* ================= BODI STIK PLAYSTATION ================= */
     .ps-controller-body {
       flex: 1;
       min-height: 0;
@@ -287,7 +286,7 @@
     .card-title { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cyan); display: flex; align-items: center; gap: 5px; }
     .pip { width: 6px; height: 6px; border-radius: 1.5px; background: var(--cyan); }
 
-    /* ================= D-PAD GERAK LEBIH BESAR & NYAMAN ================= */
+    /* ================= D-PAD GERAK ================= */
     .dpad-stage {
       flex: 1;
       min-height: 0;
@@ -332,7 +331,7 @@
     .btn-stop { background: radial-gradient(circle, rgba(239, 68, 68, 0.52) 0%, rgba(127, 29, 29, 0.90) 100%); border-color: var(--crimson-border); color: #fecaca; border-radius: 50%; }
     .btn-stop.active, .btn-stop:active { background: var(--crimson); color: #ffffff; box-shadow: 0 0 16px var(--crimson); }
 
-    /* ================= TOMBOL SERVO PS LEBIH BESAR & PAS ================= */
+    /* ================= TOMBOL SERVO PS ================= */
     .rpad-center-stage {
       flex: 1;
       min-height: 0;
@@ -503,7 +502,8 @@
         <div id="chipMlx" class="hw-chip is-off">MLX90614: <span id="valMlx" class="hw-val">OFF</span></div>
         <div id="chipRtc" class="hw-chip is-off">RTC: <span id="valRtc" class="hw-val">OFF</span></div>
         <div id="chipSd" class="hw-chip is-off">SD: <span id="valSd" class="hw-val">OFF</span></div>
-        <button type="button" id="btnDownloadCsv" class="btn-csv">⬇ CSV (<span id="csvCountVal">0</span>)</button>
+        <button type="button" id="btnDownloadCsv" class="btn-csv" title="Unduh CSV telemetri web">⬇ CSV (<span id="csvCountVal">0</span>)</button>
+        <button type="button" id="btnSdWeb" class="btn-csv" style="background: var(--cyan-dim); border-color: var(--cyan-border); color: var(--cyan);" title="Buka file log MicroSD dari Web Server ESP32 port 8080">📂 LOG SD</button>
         <div class="zoom-controls">
           <button type="button" id="btnZoomOut" class="btn-zoom" title="Perkecil Tampilan">−</button>
           <button type="button" id="btnZoomReset" class="btn-zoom" title="Reset Zoom"><span id="zoomPctText">100%</span></button>
@@ -638,30 +638,43 @@
     (function () {
       'use strict';
 
-      const ACCESS_KEY = '12080517';
+      // Sandi masuk layar kunci web
+      const WEB_PASSCODE = '12080517';
+
+      // Diselaraskan 100% dengan program ESP32 fix Anda (RobotKarierSingle.ino)
       const EMQX_BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
-      const TOPIC_CONTROL   = 'nexus/nx27_12080517/control';
-      const TOPIC_TELEMETRY = 'nexus/nx27_12080517/telemetry';
-      const TOPIC_STATUS    = 'nexus/nx27_12080517/status';
+      const TOPIC_CONTROL   = 'nexus/nx-94b2/cmd';
+      const TOPIC_TELEMETRY = 'nexus/nx-94b2/telemetry';
+      const MQTT_AUTH_TOKEN = '123456789';
 
       const DEVICE_ID = 'web_nexus_' + Math.random().toString(36).substring(2, 8);
       let mqttClient = null;
       let isAuthenticated = false;
+      let holdKeepAliveTimer = null;
 
       const savedZoom = localStorage.getItem('nexus_cockpit_zoom');
       const defaultZoom = savedZoom !== null ? Number(savedZoom) : (window.innerWidth <= 900 ? 0.92 : 1.0);
 
+      // Menyimpan status kontrol terakhir agar setiap paket JSON lengkap & sesuai harapan ESP32
+      const ctrlState = {
+        dir: 'STOP',
+        speed: 180,
+        arm_hold: 0,
+        grip_hold: 0,
+        grip_force: 50
+      };
+
       const state = {
-        pwmSpeed: 180,
-        gripForce: 50,
-        csvRows: ['Timestamp_RTC,Suhu_Ambient_C,Suhu_Objek_C,Baterai_V,Baterai_Pct'],
+        robotIp: '',
+        csvRows: ['Timestamp_RTC,Suhu_Ambient_C,Suhu_Objek_C,SD_Aktif,RTC_Aktif,Log_File'],
         portraitBypassed: false,
         lastHeartbeatTime: 0,
         connState: 'INIT',
-        zoomScale: defaultZoom
+        zoomScale: defaultZoom,
+        lastManualMcc: ''
       };
 
-      const HEARTBEAT_TIMEOUT_MS = 3500;
+      const HEARTBEAT_TIMEOUT_MS = 4500;
 
       const dom = {
         lockScreen: document.getElementById('lockScreen'),
@@ -691,6 +704,7 @@
         chipRtc: document.getElementById('chipRtc'), valRtc: document.getElementById('valRtc'),
         chipSd: document.getElementById('chipSd'), valSd: document.getElementById('valSd'),
         btnDownloadCsv: document.getElementById('btnDownloadCsv'),
+        btnSdWeb: document.getElementById('btnSdWeb'),
         csvCountVal: document.getElementById('csvCountVal'),
         btnZoomOut: document.getElementById('btnZoomOut'),
         btnZoomReset: document.getElementById('btnZoomReset'),
@@ -732,7 +746,7 @@
       dom.lockForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const entered = dom.passcodeInput.value.trim();
-        if (entered !== ACCESS_KEY) {
+        if (entered !== WEB_PASSCODE) {
           dom.lockErrMsg.textContent = 'Key salah! Masukkan sandi yang benar.';
           dom.passcodeInput.classList.remove('shake');
           void dom.passcodeInput.offsetWidth;
@@ -792,14 +806,63 @@
         }
       }
 
-      function sendMqttControl(payloadObj) {
+      // Mengirim paket kontrol lengkap sesuai struktur JSON ESP32 Anda
+      function sendMqttControl(patchObj = {}) {
         if (!isAuthenticated) return;
+        Object.assign(ctrlState, patchObj);
+
         dom.hyperIsland.classList.add('tx-flash');
         setTimeout(() => dom.hyperIsland.classList.remove('tx-flash'), 100);
 
-        const bodyObj = Object.assign({ key: ACCESS_KEY, sender: DEVICE_ID }, payloadObj);
+        const bodyObj = {
+          key: MQTT_AUTH_TOKEN,
+          sender: DEVICE_ID,
+          dir: ctrlState.dir,
+          speed: ctrlState.speed,
+          pwm: ctrlState.speed,
+          arm_hold: ctrlState.arm_hold,
+          grip_hold: ctrlState.grip_hold,
+          grip_force: ctrlState.grip_force
+        };
+
+        if (patchObj.mcc_event) {
+          bodyObj.mcc_event = patchObj.mcc_event;
+        }
+
         if (mqttClient && mqttClient.connected) {
           mqttClient.publish(TOPIC_CONTROL, JSON.stringify(bodyObj), { qos: 0 });
+        }
+
+        manageHoldKeepAlive();
+      }
+
+      // Menjaga perintah tetap hidup selama tombol arah / servo ditahan (mencegah watchdog 1.8s ESP32)
+      function manageHoldKeepAlive() {
+        const isHolding = ctrlState.dir !== 'STOP' || ctrlState.arm_hold !== 0 || ctrlState.grip_hold !== 0;
+        if (isHolding && !holdKeepAliveTimer) {
+          holdKeepAliveTimer = setInterval(() => {
+            if (!isAuthenticated || !mqttClient || !mqttClient.connected) return;
+            const isStillHolding = ctrlState.dir !== 'STOP' || ctrlState.arm_hold !== 0 || ctrlState.grip_hold !== 0;
+            if (!isStillHolding) {
+              clearInterval(holdKeepAliveTimer);
+              holdKeepAliveTimer = null;
+              return;
+            }
+            const bodyObj = {
+              key: MQTT_AUTH_TOKEN,
+              sender: DEVICE_ID,
+              dir: ctrlState.dir,
+              speed: ctrlState.speed,
+              pwm: ctrlState.speed,
+              arm_hold: ctrlState.arm_hold,
+              grip_hold: ctrlState.grip_hold,
+              grip_force: ctrlState.grip_force
+            };
+            mqttClient.publish(TOPIC_CONTROL, JSON.stringify(bodyObj), { qos: 0 });
+          }, 450);
+        } else if (!isHolding && holdKeepAliveTimer) {
+          clearInterval(holdKeepAliveTimer);
+          holdKeepAliveTimer = null;
         }
       }
 
@@ -816,11 +879,11 @@
           if (dir === 'STOP') {
             dom.navStateBadge.textContent = 'STOP';
             dom.navStateBadge.style.color = 'var(--crimson)';
-            sendMqttControl({ dir: 'STOP', speed: 0 });
+            sendMqttControl({ dir: 'STOP' });
           } else {
-            dom.navStateBadge.textContent = `${dir} @ ${state.pwmSpeed}`;
+            dom.navStateBadge.textContent = `${dir} @ ${ctrlState.speed}`;
             dom.navStateBadge.style.color = 'var(--cyan)';
-            sendMqttControl({ dir: dir, speed: state.pwmSpeed });
+            sendMqttControl({ dir: dir });
           }
         });
 
@@ -832,7 +895,7 @@
           if (dir !== 'STOP') {
             dom.navStateBadge.textContent = 'STOP';
             dom.navStateBadge.style.color = 'var(--emerald)';
-            sendMqttControl({ dir: 'STOP', speed: state.pwmSpeed });
+            sendMqttControl({ dir: 'STOP' });
           }
         };
         btn.addEventListener('pointerup', onUp);
@@ -841,7 +904,7 @@
 
       function setPwmSpeed(val, commit = true) {
         const clamped = Math.max(0, Math.min(255, Math.round(Number(val) || 0)));
-        state.pwmSpeed = clamped;
+        ctrlState.speed = clamped;
         const pct = Math.round((clamped / 255) * 100);
         dom.pwmSlider.value = clamped;
         dom.pwmReadout.textContent = `${clamped} / 255 (${pct}%)`;
@@ -850,8 +913,8 @@
       }
       dom.pwmSlider.addEventListener('input', (e) => setPwmSpeed(e.target.value, false));
       dom.pwmSlider.addEventListener('change', (e) => setPwmSpeed(e.target.value, true));
-      dom.btnSpeedMinus.addEventListener('click', () => setPwmSpeed(state.pwmSpeed - 15, true));
-      dom.btnSpeedPlus.addEventListener('click', () => setPwmSpeed(state.pwmSpeed + 15, true));
+      dom.btnSpeedMinus.addEventListener('click', () => setPwmSpeed(ctrlState.speed - 15, true));
+      dom.btnSpeedPlus.addEventListener('click', () => setPwmSpeed(ctrlState.speed + 15, true));
       document.querySelectorAll('.speed-preset').forEach((b) => b.addEventListener('click', () => setPwmSpeed(Number(b.dataset.speed), true)));
 
       function bindHold(btn, fieldKey, holdVal) {
@@ -898,7 +961,7 @@
       }
 
       function renderForceMeter() {
-        const pct = state.gripForce;
+        const pct = ctrlState.grip_force;
         dom.gripForcePctText.textContent = `${pct}%`;
         const litCount = Math.round(pct / 10);
         Array.from(dom.segMeter.children).forEach((cell, i) => {
@@ -910,19 +973,20 @@
 
       function setGripForce(pct) {
         const clamped = Math.max(0, Math.min(100, Math.round(pct)));
-        state.gripForce = clamped;
+        ctrlState.grip_force = clamped;
         renderForceMeter();
         sendMqttControl({ grip_force: clamped });
       }
-      dom.btnForceSub.addEventListener('click', () => setGripForce(state.gripForce - 10));
-      dom.btnForceAdd.addEventListener('click', () => setGripForce(state.gripForce + 10));
+      dom.btnForceSub.addEventListener('click', () => setGripForce(ctrlState.grip_force - 10));
+      dom.btnForceAdd.addEventListener('click', () => setGripForce(ctrlState.grip_force + 10));
       document.querySelectorAll('.force-preset').forEach((b) => b.addEventListener('click', () => setGripForce(Number(b.dataset.force))));
 
       document.querySelectorAll('.btn-mcc').forEach((btn) => {
         btn.addEventListener('click', () => {
           const eventName = btn.dataset.mcc;
-          dom.chipFbDosen.className = 'hw-chip is-wait fb-link-btn';
-          dom.valFbDosen.textContent = 'MENGIRIM...';
+          state.lastManualMcc = eventName;
+          dom.chipFbDosen.className = 'hw-chip is-on fb-link-btn';
+          dom.valFbDosen.textContent = `TERKIRIM (${eventName})`;
           sendMqttControl({ mcc_event: eventName });
         });
       });
@@ -937,6 +1001,15 @@
         URL.revokeObjectURL(url);
       });
 
+      // Membuka endpoint Web Server Log port 8080 milik ESP32 Anda
+      dom.btnSdWeb.addEventListener('click', () => {
+        if (!state.robotIp) {
+          alert('IP Robot belum diterima dari telemetri MQTT.');
+          return;
+        }
+        window.open(`http://${state.robotIp}:8080/daftar`, '_blank', 'noopener');
+      });
+
       function handleTelemetry(data) {
         if (!data || data.online === false) {
           setConnectionState('OFFLINE');
@@ -946,23 +1019,23 @@
         state.lastHeartbeatTime = Date.now();
         setConnectionState('LIVE');
 
+        state.robotIp = data.ip || '';
         dom.valWifi.textContent = data.ip || 'ONLINE';
-        dom.chipRssi.className = 'hw-chip is-on';
-        dom.valRssi.textContent = `${data.rssi ?? '--'} dBm`;
 
-        const mccOk = Boolean(data.mcc_ok);
-        const mccStatus = data.mcc_status || 'STANDBY';
-        if (mccOk) {
-          dom.chipFbDosen.className = 'hw-chip is-on fb-link-btn';
-          dom.valFbDosen.textContent = `AKTIF (${mccStatus})`;
+        if (typeof data.rssi === 'number') {
+          dom.chipRssi.className = 'hw-chip is-on';
+          dom.valRssi.textContent = `${data.rssi} dBm`;
         } else {
-          dom.chipFbDosen.className = 'hw-chip is-wait fb-link-btn';
-          dom.valFbDosen.textContent = 'STANDBY';
+          dom.chipRssi.className = 'hw-chip is-on';
+          dom.valRssi.textContent = 'AKTIF';
         }
 
-        const mlxOk = Boolean(data.mlx_ok);
-        const rtcOk = Boolean(data.rtc_ok);
-        const sdOk = Boolean(data.sd_ok);
+        // Kompatibel dengan field telemetri ESP32 fix Anda (obj, amb, sd, rtc, date, time, log)
+        const objTemp = typeof data.obj === 'number' ? data.obj : NaN;
+        const ambTemp = typeof data.amb === 'number' ? data.amb : NaN;
+        const mlxOk = data.mlx_ok !== undefined ? Boolean(data.mlx_ok) : (!isNaN(objTemp) && objTemp > -60);
+        const rtcOk = data.rtc_ok !== undefined ? Boolean(data.rtc_ok) : (data.rtc === 1 || data.rtc === true);
+        const sdOk  = data.sd_ok  !== undefined ? Boolean(data.sd_ok)  : (data.sd === 1 || data.sd === true);
 
         dom.valMlx.textContent = mlxOk ? 'ON' : 'OFF';
         dom.chipMlx.className = mlxOk ? 'hw-chip is-on' : 'hw-chip is-off';
@@ -973,12 +1046,12 @@
         dom.valSd.textContent = sdOk ? 'REC' : 'OFF';
         dom.chipSd.className = sdOk ? 'hw-chip is-on' : 'hw-chip is-off';
 
-        if (mlxOk && typeof data.amb === 'number') dom.ambTempVal.textContent = `${data.amb.toFixed(1)}°C`;
+        if (mlxOk && !isNaN(ambTemp)) dom.ambTempVal.textContent = `${ambTemp.toFixed(1)}°C`;
         else dom.ambTempVal.textContent = 'ERR';
 
-        if (mlxOk && typeof data.obj === 'number') {
-          dom.objTempVal.textContent = `${data.obj.toFixed(1)}°C`;
-          const isHot = Boolean(data.hot_spot) || data.obj >= 45.0;
+        const isHot = Boolean(data.hot_spot) || (!isNaN(objTemp) && objTemp >= 45.0);
+        if (mlxOk && !isNaN(objTemp)) {
+          dom.objTempVal.textContent = `${objTemp.toFixed(1)}°C`;
           dom.objTempVal.classList.toggle('is-hot', isHot);
           dom.hyperIsland.classList.toggle('hot-alert', isHot);
         } else {
@@ -987,7 +1060,23 @@
           dom.hyperIsland.classList.remove('hot-alert');
         }
 
-        if (rtcOk && typeof data.rtc === 'string' && data.rtc.includes(' ')) {
+        // Status Firebase MCC Dosen otomatis menyala saat suhu >= 45C atau setelah MCC dikirim
+        if (isHot) {
+          dom.chipFbDosen.className = 'hw-chip is-on fb-link-btn';
+          dom.valFbDosen.textContent = 'HOTSPOT SENT';
+        } else if (state.lastManualMcc) {
+          dom.chipFbDosen.className = 'hw-chip is-on fb-link-btn';
+          dom.valFbDosen.textContent = `AKTIF (${state.lastManualMcc})`;
+        } else {
+          dom.chipFbDosen.className = 'hw-chip is-wait fb-link-btn';
+          dom.valFbDosen.textContent = 'STANDBY';
+        }
+
+        // Mendukung format date + time terpisah dari ESP32 maupun gabungan rtc string
+        if (data.date && data.time) {
+          dom.rtcDateVal.textContent = data.date;
+          dom.rtcClockVal.textContent = data.time;
+        } else if (typeof data.rtc === 'string' && data.rtc.includes(' ')) {
           const [tgl, jam] = data.rtc.split(' ');
           dom.rtcDateVal.textContent = tgl;
           dom.rtcClockVal.textContent = jam;
@@ -1006,14 +1095,18 @@
         }
 
         if (typeof data.grip_force === 'number') {
-          state.gripForce = data.grip_force;
+          ctrlState.grip_force = data.grip_force;
           renderForceMeter();
+        }
+
+        if (data.grip_state) {
           const isClosed = data.grip_state === 'CLOSE';
           dom.jawBadge.textContent = isClosed ? 'TERTUTUP' : 'TERBUKA';
           dom.jawBadge.classList.toggle('is-closed', isClosed);
         }
 
-        state.csvRows.push(`${data.rtc || ''},${data.amb || 0},${data.obj || 0},${data.bat_v || 0},${data.bat_pct || 0}`);
+        const stamp = (data.date && data.time) ? `${data.date} ${data.time}` : (data.rtc || '');
+        state.csvRows.push(`${stamp},${isNaN(ambTemp) ? 0 : ambTemp},${isNaN(objTemp) ? 0 : objTemp},${sdOk ? 1 : 0},${rtcOk ? 1 : 0},${data.log || ''}`);
         dom.csvCountVal.textContent = state.csvRows.length - 1;
       }
 
@@ -1039,7 +1132,7 @@
           setGateBrokerStatus('ok', 'TERHUBUNG (WSS)');
           dom.chipEmqx.className = 'hw-chip is-on';
           dom.valEmqx.textContent = 'CONNECTED';
-          mqttClient.subscribe([TOPIC_TELEMETRY, TOPIC_STATUS]);
+          mqttClient.subscribe(TOPIC_TELEMETRY);
 
           if (!enteredOnce) {
             enteredOnce = true;
@@ -1072,13 +1165,8 @@
         mqttClient.on('message', (topic, payload) => {
           if (!isAuthenticated) return;
           try {
-            const msgStr = payload.toString();
-            if (topic === TOPIC_STATUS && msgStr === 'OFFLINE') {
-              setConnectionState('OFFLINE');
-              return;
-            }
             if (topic === TOPIC_TELEMETRY) {
-              handleTelemetry(JSON.parse(msgStr));
+              handleTelemetry(JSON.parse(payload.toString()));
             }
           } catch (e) {}
         });
