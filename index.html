@@ -145,19 +145,18 @@
     }
     .btn-zoom:active { background: var(--cyan); color: #031018; }
 
-    /* ================= BODI STIK PLAYSTATION (DUALSENSE SHELL) ================= */
+    /* ================= BODI STIK PLAYSTATION (SIMETRIS KIRI - TENGAH - KANAN) ================= */
     .ps-controller-body {
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: 1.05fr 0.90fr 1.15fr;
+      grid-template-columns: 1.05fr 0.90fr 1.05fr;
       gap: 10px;
       width: 100%;
       position: relative;
       padding: 2px 4px;
     }
 
-    /* Siluet bodi stik PS bagian kiri, tengah touchpad, dan kanan */
     .ps-grip-left {
       background: linear-gradient(155deg, rgba(18, 28, 50, 0.94) 0%, rgba(9, 14, 27, 0.97) 100%);
       border: 1.5px solid rgba(0, 240, 255, 0.34);
@@ -223,10 +222,9 @@
       padding: 2px 0;
     }
 
-    /* Ring cincin dudukan D-Pad khas stik PS */
     .ps-dpad-ring {
-      width: min(176px, 92%);
-      height: min(154px, 96%);
+      width: min(182px, 92%);
+      height: min(160px, 96%);
       border-radius: 50%;
       background: radial-gradient(circle, rgba(22, 34, 60, 0.92) 0%, rgba(7, 11, 22, 0.96) 72%);
       border: 1.5px solid rgba(0, 240, 255, 0.24);
@@ -234,7 +232,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 7px;
+      padding: 8px;
     }
 
     .dpad-grid {
@@ -263,7 +261,6 @@
       box-shadow: 0 3px 6px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.12);
       transition: transform 0.06s ease, background 0.08s ease;
     }
-    /* Bentuk kelopak silang PS */
     .btn-dir[data-dir="ATAS"]  { border-radius: 10px 10px 4px 4px; }
     .btn-dir[data-dir="BAWAH"] { border-radius: 4px 4px 10px 10px; }
     .btn-dir[data-dir="KIRI"]  { border-radius: 10px 4px 4px 10px; }
@@ -290,37 +287,35 @@
       box-shadow: 0 0 14px var(--crimson);
     }
 
-    /* ================= TOMBOL FACE BUTTONS PS (KANAN: △ ✕ ▢ ○) ================= */
-    .ps-face-stage {
+    /* ================= TOMBOL FACE BUTTONS PS (TENGAH KANAN, UKURAN SAMA DENGAN KIRI) ================= */
+    .rpad-center-stage {
+      flex: 1;
+      min-height: 0;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--bg-sub);
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      padding: 6px 8px;
+      justify-content: center;
+      position: relative;
+      padding: 2px 0;
     }
 
     .ps-diamond-ring {
-      width: 132px;
-      height: 112px;
-      flex-shrink: 0;
+      width: min(182px, 92%);
+      height: min(160px, 96%);
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(24, 32, 56, 0.95) 0%, rgba(8, 12, 23, 0.98) 75%);
-      border: 1.5px solid rgba(168, 85, 247, 0.28);
-      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.85);
+      background: radial-gradient(circle, rgba(24, 32, 56, 0.95) 0%, rgba(8, 12, 23, 0.98) 72%);
+      border: 1.5px solid rgba(168, 85, 247, 0.30);
+      box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.85), 0 0 14px rgba(168, 85, 247, 0.10);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
-      padding: 5px;
-      gap: 2px;
+      padding: 8px;
+      gap: 4px;
     }
 
     .ps-face-btn {
       border-radius: 50%;
       background: linear-gradient(180deg, #212b46 0%, #101626 100%);
-      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -328,27 +323,39 @@
       cursor: pointer;
       touch-action: none;
       box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.14);
-      transition: transform 0.06s ease, box-shadow 0.08s ease;
+      transition: transform 0.06s ease, box-shadow 0.08s ease, background 0.08s ease;
       padding: 0;
     }
     .ps-face-btn .ps-sym {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 900;
       line-height: 1;
     }
     .ps-face-btn .ps-lbl {
-      font-size: 7px;
+      font-size: 7.5px;
       font-weight: 800;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.03em;
       color: var(--text-sub);
-      margin-top: 1px;
+      margin-top: 1.5px;
+    }
+
+    /* Indikator sudut mini di tengah cincin R-Pad */
+    .ps-center-angle {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(5, 8, 17, 0.88);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      pointer-events: none;
     }
 
     /* Warna khas PlayStation */
     .ps-btn-triangle { border-color: rgba(52, 211, 153, 0.55); }
     .ps-btn-triangle .ps-sym { color: var(--ps-triangle); }
     .ps-btn-triangle:active, .ps-btn-triangle.is-held {
-      background: var(--ps-triangle); color: #04130d; box-shadow: 0 0 14px var(--ps-triangle); transform: scale(0.93);
+      background: var(--ps-triangle); color: #04130d; box-shadow: 0 0 16px var(--ps-triangle); transform: scale(0.94);
     }
     .ps-btn-triangle:active .ps-sym, .ps-btn-triangle.is-held .ps-sym,
     .ps-btn-triangle:active .ps-lbl, .ps-btn-triangle.is-held .ps-lbl { color: #04130d; }
@@ -356,7 +363,7 @@
     .ps-btn-cross { border-color: rgba(96, 165, 250, 0.55); }
     .ps-btn-cross .ps-sym { color: var(--ps-cross); }
     .ps-btn-cross:active, .ps-btn-cross.is-held {
-      background: var(--ps-cross); color: #051124; box-shadow: 0 0 14px var(--ps-cross); transform: scale(0.93);
+      background: var(--ps-cross); color: #051124; box-shadow: 0 0 16px var(--ps-cross); transform: scale(0.94);
     }
     .ps-btn-cross:active .ps-sym, .ps-btn-cross.is-held .ps-sym,
     .ps-btn-cross:active .ps-lbl, .ps-btn-cross.is-held .ps-lbl { color: #051124; }
@@ -364,7 +371,7 @@
     .ps-btn-square { border-color: rgba(244, 114, 182, 0.55); }
     .ps-btn-square .ps-sym { color: var(--ps-square); }
     .ps-btn-square:active, .ps-btn-square.is-held {
-      background: var(--ps-square); color: #240515; box-shadow: 0 0 14px var(--ps-square); transform: scale(0.93);
+      background: var(--ps-square); color: #240515; box-shadow: 0 0 16px var(--ps-square); transform: scale(0.94);
     }
     .ps-btn-square:active .ps-sym, .ps-btn-square.is-held .ps-sym,
     .ps-btn-square:active .ps-lbl, .ps-btn-square.is-held .ps-lbl { color: #240515; }
@@ -372,22 +379,20 @@
     .ps-btn-circle { border-color: rgba(248, 113, 113, 0.55); }
     .ps-btn-circle .ps-sym { color: var(--ps-circle); }
     .ps-btn-circle:active, .ps-btn-circle.is-held {
-      background: var(--ps-circle); color: #260606; box-shadow: 0 0 14px var(--ps-circle); transform: scale(0.93);
+      background: var(--ps-circle); color: #260606; box-shadow: 0 0 16px var(--ps-circle); transform: scale(0.94);
     }
     .ps-btn-circle:active .ps-sym, .ps-btn-circle.is-held .ps-sym,
     .ps-btn-circle:active .ps-lbl, .ps-btn-circle.is-held .ps-lbl { color: #260606; }
 
-    .ps-servo-readout {
-      flex: 1;
+    /* ================= KOMPONEN PENDUKUNG ================= */
+    .rpad-bottom-stack {
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      gap: 5px;
-      min-width: 0;
+      gap: 4px;
+      flex-shrink: 0;
     }
 
-    /* ================= KOMPONEN PENDUKUNG ================= */
-    .sub-box { background: var(--bg-sub); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+    .sub-box { background: var(--bg-sub); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 5px 8px; display: flex; flex-direction: column; gap: 3.5px; flex-shrink: 0; }
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
     .sub-label { font-size: 9px; font-weight: 800; letter-spacing: 0.05em; color: var(--text-sub); text-transform: uppercase; }
 
@@ -410,18 +415,17 @@
     .tag-hw { color: #38bdf8; font-weight: 800; }
     .tag-baterai { color: var(--crimson); font-weight: 800; }
 
-    .arm-stack { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding-top: 3px; }
-    .servo-track { width: 100%; height: 6px; background: #04070f; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.2); overflow: hidden; }
+    .servo-track { width: 100%; height: 5px; background: #04070f; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.2); overflow: hidden; }
     .servo-fill { height: 100%; width: 50%; background: linear-gradient(90deg, var(--cyan), var(--violet)); transition: width 0.12s ease-out; }
     .mcc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 
-    .btn-mcc { background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(168, 85, 247, 0.5); color: #e9d5ff; font-size: 9px; padding: 5px 2px; border-radius: 8px; font-weight: 800; cursor: pointer; }
+    .btn-mcc { background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(168, 85, 247, 0.5); color: #e9d5ff; font-size: 8.8px; padding: 4.5px 2px; border-radius: 7px; font-weight: 800; cursor: pointer; }
     .btn-mcc:active { background: var(--violet); color: #fff; }
 
     .jaw-badge { padding: 1.5px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: 9px; font-weight: 800; background: var(--emerald-dim); border: 1px solid var(--emerald-border); color: var(--emerald); }
     .jaw-badge.is-closed { background: var(--amber-dim); border-color: var(--amber-border); color: var(--amber); }
 
-    .seg-meter { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; height: 8px; padding: 1px; background: #04070f; border-radius: 4px; border: 1px solid rgba(148, 163, 184, 0.2); }
+    .seg-meter { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; height: 7px; padding: 1px; background: #04070f; border-radius: 4px; border: 1px solid rgba(148, 163, 184, 0.2); }
     .seg-cell { border-radius: 2px; background: rgba(148, 163, 184, 0.14); }
     .seg-cell.lit-low { background: var(--emerald); }
     .seg-cell.lit-mid { background: var(--amber); }
@@ -555,58 +559,52 @@
         <div id="logTerminal" class="log-terminal"></div>
       </section>
 
-      <!-- GRIP KANAN: TOMBOL △ ✕ ▢ ○ SERVO LENGAN, CAPIT & LAPORAN MCC -->
+      <!-- GRIP KANAN: TOMBOL △ ✕ ▢ ○ SERVO DI TENGAH SIMETRIS & KEKUATAN CAPIT + MCC -->
       <section class="ps-grip-right">
         <div class="card-head">
-          <div class="card-title"><span class="pip" style="background: var(--violet);"></span>R-Pad // Lengan &amp; Capit</div>
+          <div class="card-title"><span class="pip" style="background: var(--violet);"></span>R-Pad // Servo &amp; Capit</div>
           <span id="jawBadge" class="jaw-badge">TERBUKA</span>
         </div>
 
-        <div class="arm-stack">
-          <!-- DIAMOND BUTTONS KHAS PLAYSTATION (△ NAIK, ✕ TURUN, ▢ BUKA, ○ TUTUP) -->
-          <div class="ps-face-stage">
-            <div class="ps-diamond-ring">
-              <div></div>
-              <button type="button" id="btnServoUp" class="ps-face-btn ps-btn-triangle" title="Tahan untuk Lengan NAIK">
-                <span class="ps-sym">△</span>
-                <span class="ps-lbl">NAIK</span>
-              </button>
-              <div></div>
-              <button type="button" id="btnGripOpen" class="ps-face-btn ps-btn-square" title="Tahan untuk BUKA CAPIT">
-                <span class="ps-sym">▢</span>
-                <span class="ps-lbl">BUKA</span>
-              </button>
-              <div></div>
-              <button type="button" id="btnGripClose" class="ps-face-btn ps-btn-circle" title="Tahan untuk TUTUP CAPIT">
-                <span class="ps-sym">○</span>
-                <span class="ps-lbl">TUTUP</span>
-              </button>
-              <div></div>
-              <button type="button" id="btnServoDown" class="ps-face-btn ps-btn-cross" title="Tahan untuk Lengan TURUN">
-                <span class="ps-sym">✕</span>
-                <span class="ps-lbl">TURUN</span>
-              </button>
-              <div></div>
-            </div>
+        <!-- POSISI TENGAH KANAN: RING TOMBOL PS (UKURAN SAMA PERSIS DENGAN D-PAD KIRI) -->
+        <div class="rpad-center-stage">
+          <div class="ps-diamond-ring">
+            <div></div>
+            <button type="button" id="btnServoUp" class="ps-face-btn ps-btn-triangle" title="Tekan perlahan / tahan untuk Lengan NAIK">
+              <span class="ps-sym">△</span>
+              <span class="ps-lbl">NAIK</span>
+            </button>
+            <div></div>
 
-            <div class="ps-servo-readout">
-              <div class="row-between">
-                <span class="sub-label">SERVO LENGAN</span>
-                <span id="servoAngleText" class="mono" style="font-size: 11px; color: var(--cyan);">90°</span>
-              </div>
-              <div class="servo-track"><div id="servoFillBar" class="servo-fill" style="width: 50%;"></div></div>
-              <div style="font-size: 8.5px; color: var(--text-dim); line-height: 1.3;">
-                <span style="color: var(--ps-triangle);">△</span>/<span style="color: var(--ps-cross);">✕</span> Lengan &bull;
-                <span style="color: var(--ps-square);">▢</span>/<span style="color: var(--ps-circle);">○</span> Capit (Tahan)
-              </div>
+            <button type="button" id="btnGripOpen" class="ps-face-btn ps-btn-square" title="Tekan perlahan / tahan untuk BUKA CAPIT">
+              <span class="ps-sym">▢</span>
+              <span class="ps-lbl">BUKA</span>
+            </button>
+            <div class="ps-center-angle">
+              <span class="lbl-micro" style="font-size: 7px;">ARM</span>
+              <span id="servoAngleText" class="mono" style="font-size: 10px; color: var(--cyan);">90°</span>
             </div>
+            <button type="button" id="btnGripClose" class="ps-face-btn ps-btn-circle" title="Tekan perlahan / tahan untuk TUTUP CAPIT">
+              <span class="ps-sym">○</span>
+              <span class="ps-lbl">TUTUP</span>
+            </button>
+
+            <div></div>
+            <button type="button" id="btnServoDown" class="ps-face-btn ps-btn-cross" title="Tekan perlahan / tahan untuk Lengan TURUN">
+              <span class="ps-sym">✕</span>
+              <span class="ps-lbl">TURUN</span>
+            </button>
+            <div></div>
           </div>
+        </div>
 
-          <!-- KEKUATAN CAPIT -->
+        <!-- PANEL BAWAH KANAN: BAR SERVO, KEKUATAN CAPIT & NOTIFIKASI MCC -->
+        <div class="rpad-bottom-stack">
           <div class="sub-box">
+            <div class="servo-track"><div id="servoFillBar" class="servo-fill" style="width: 50%;"></div></div>
             <div class="row-between">
               <span class="sub-label">KEKUATAN CAPIT</span>
-              <span id="gripForcePctText" class="mono" style="font-size: 10.5px; color: var(--amber);">50%</span>
+              <span id="gripForcePctText" class="mono" style="font-size: 10px; color: var(--amber);">50%</span>
             </div>
             <div id="segMeter" class="seg-meter"></div>
             <div class="force-grid">
@@ -618,7 +616,6 @@
             </div>
           </div>
 
-          <!-- TOMBOL LAPOR CHECKPOINT MCC JURI (VIA ESP32) -->
           <div class="sub-box">
             <span class="sub-label">KIRIM NOTIFIKASI MCC JURI</span>
             <div class="mcc-grid">
@@ -869,23 +866,42 @@
       dom.btnSpeedPlus.addEventListener('click', () => setPwmSpeed(state.pwmSpeed + 15, true));
       document.querySelectorAll('.speed-preset').forEach((b) => b.addEventListener('click', () => setPwmSpeed(Number(b.dataset.speed), true)));
 
-      // HOLD SERVO LENGAN & CAPIT
+      // KONTROL SERVO LENGAN & CAPIT (MENDUKUNG TEKAN SINGKAT PERLAHAN MAUPUN TAHAN)
       function bindHold(btn, fieldKey, holdVal, label, tagClass, tagName) {
         let ptrId = null;
+        let downTime = 0;
+        let minStepTimer = null;
+
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
+          if (minStepTimer) {
+            clearTimeout(minStepTimer);
+            minStepTimer = null;
+          }
           ptrId = e.pointerId;
+          downTime = Date.now();
           try { btn.setPointerCapture(e.pointerId); } catch (_) {}
           btn.classList.add('is-held');
-          const logMeta = broadcastLog(tagClass, tagName, `${label} (Tahan)`);
+          const logMeta = broadcastLog(tagClass, tagName, `${label}`);
           sendMqttControl({ [fieldKey]: holdVal }, logMeta);
         });
+
         const stopHold = (e) => {
           if (e && ptrId !== null && e.pointerId !== ptrId) return;
           ptrId = null;
           if (!btn.classList.contains('is-held')) return;
           btn.classList.remove('is-held');
-          sendMqttControl({ [fieldKey]: 0 });
+
+          // Jika ditekan singkat (tap perlahan), beri jeda 120ms agar servo bergeser halus sebelum berhenti
+          const elapsed = Date.now() - downTime;
+          if (elapsed < 120) {
+            minStepTimer = setTimeout(() => {
+              sendMqttControl({ [fieldKey]: 0 });
+              minStepTimer = null;
+            }, 120 - elapsed);
+          } else {
+            sendMqttControl({ [fieldKey]: 0 });
+          }
         };
         btn.addEventListener('pointerup', stopHold);
         btn.addEventListener('pointercancel', stopHold);
