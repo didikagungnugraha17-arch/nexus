@@ -8,35 +8,26 @@
   <style>
     :root {
       --bg-void: #050811;
-      --bg-card: rgba(13, 21, 38, 0.86);
-      --bg-sub: rgba(6, 10, 19, 0.90);
+      --bg-card: rgba(13, 21, 38, 0.84);
+      --bg-sub: rgba(6, 10, 19, 0.86);
       --bg-island: rgba(4, 7, 15, 0.96);
-
       --cyan: #00f0ff;
       --cyan-dim: rgba(0, 240, 255, 0.14);
       --cyan-border: rgba(0, 240, 255, 0.36);
-
       --emerald: #10b981;
       --emerald-dim: rgba(16, 185, 129, 0.16);
       --emerald-border: rgba(16, 185, 129, 0.46);
-
       --amber: #f59e0b;
       --amber-dim: rgba(245, 158, 11, 0.16);
       --amber-border: rgba(245, 158, 11, 0.46);
-
       --crimson: #ef4444;
       --crimson-dim: rgba(239, 68, 68, 0.20);
       --crimson-border: rgba(239, 68, 68, 0.55);
-
       --violet: #a855f7;
-      --violet-dim: rgba(168, 85, 247, 0.18);
-      --violet-border: rgba(168, 85, 247, 0.45);
-
       --border-subtle: rgba(148, 163, 184, 0.18);
       --text-main: #f8fafc;
       --text-sub: #94a3b8;
       --text-dim: #64748b;
-
       --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
     }
@@ -57,11 +48,9 @@
       background-color: var(--bg-void);
       background-image:
         radial-gradient(ellipse at 50% -10%, rgba(0, 240, 255, 0.14) 0%, transparent 55%),
-        radial-gradient(ellipse at 10% 100%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
-        radial-gradient(ellipse at 90% 100%, rgba(168, 85, 247, 0.08) 0%, transparent 45%),
         linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
         linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+      background-size: 100% 100%, 24px 24px, 24px 24px;
       color: var(--text-main);
       font-family: var(--font-sans);
       font-size: 12px;
@@ -74,689 +63,198 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      padding: 6px max(10px, env(safe-area-inset-right)) 7px max(10px, env(safe-area-inset-left));
-      gap: 6px;
-    }
-
-    .mono {
-      font-family: var(--font-mono);
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* ==========================================================================
-       TOP HEADER: HYPER ISLAND & DIAGNOSTIC STRIP
-       ========================================================================== */
-    .top-header {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      padding: 5px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
       gap: 5px;
-      flex-shrink: 0;
-      width: 100%;
+      transform-origin: top center;
+      transition: transform 0.12s ease, width 0.12s ease, height 0.12s ease;
+      margin: 0 auto;
     }
+
+    .mono { font-family: var(--font-mono); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    .top-header { display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; width: 100%; }
 
     .hyper-island {
       background: var(--bg-island);
       border: 1px solid var(--cyan-border);
       border-radius: 999px;
-      padding: 4px 14px;
+      padding: 4px 13px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      box-shadow:
-        0 6px 24px rgba(0, 0, 0, 0.8),
-        0 0 18px rgba(0, 240, 255, 0.14),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      gap: 9px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.8), 0 0 18px rgba(0, 240, 255, 0.14);
       max-width: 100%;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .hyper-island.tx-flash {
-      border-color: #ffffff;
-      box-shadow: 0 0 20px rgba(0, 240, 255, 0.48);
-    }
+    .hyper-island.tx-flash { border-color: #ffffff; box-shadow: 0 0 20px rgba(0, 240, 255, 0.45); }
+    .hyper-island.hot-alert { border-color: var(--crimson); box-shadow: 0 0 20px rgba(239, 68, 68, 0.55); }
 
-    .hyper-island.hot-alert {
-      border-color: var(--crimson);
-      box-shadow: 0 0 22px rgba(239, 68, 68, 0.65);
-    }
+    .island-pill { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .island-sep { width: 1px; height: 14px; background: rgba(148, 163, 184, 0.25); flex-shrink: 0; }
 
-    .island-pill {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-    }
+    .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .conn-dot.wait { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .conn-dot.error { background: var(--crimson); box-shadow: 0 0 8px var(--crimson); }
 
-    .island-sep {
-      width: 1px;
-      height: 14px;
-      background: rgba(148, 163, 184, 0.25);
-      flex-shrink: 0;
-    }
-
-    .conn-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--crimson);
-      box-shadow: 0 0 8px var(--crimson);
-    }
-
-    .conn-dot.online {
-      background: var(--emerald);
-      box-shadow: 0 0 8px var(--emerald);
-      animation: pulseDot 1.6s infinite ease-in-out;
-    }
-
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.82); }
-    }
-
-    .lbl-micro {
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      color: var(--text-dim);
-    }
-
+    .lbl-micro { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; color: var(--text-dim); }
     .temp-amb { color: var(--cyan); font-size: 11px; }
     .temp-obj { color: var(--amber); font-size: 11px; }
     .temp-obj.is-hot { color: var(--crimson); }
     .rtc-clock { color: #f8fafc; font-size: 11px; }
     .rtc-date { color: var(--text-sub); font-size: 9.5px; font-weight: 700; }
 
-    .bat-pill {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
+    .bat-shell { width: 20px; height: 10px; border: 1.5px solid #94a3b8; border-radius: 3px; padding: 1px; display: flex; align-items: center; }
+    .bat-fill { height: 100%; width: 85%; background: var(--emerald); border-radius: 1px; }
 
-    .bat-shell {
-      width: 20px;
-      height: 10px;
-      border: 1.5px solid #94a3b8;
-      border-radius: 3px;
-      padding: 1px;
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .bat-shell::after {
-      content: '';
-      position: absolute;
-      right: -4px;
-      width: 2px;
-      height: 5px;
-      background: #94a3b8;
-      border-radius: 0 1px 1px 0;
-    }
-
-    .bat-fill {
-      height: 100%;
-      width: 85%;
-      background: var(--emerald);
-      border-radius: 1px;
-      transition: width 0.25s ease, background 0.25s ease;
-    }
-
-    .hw-strip {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      width: 100%;
-    }
-
+    .hw-strip { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px; width: 100%; }
     .hw-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2.5px 8px;
-      border-radius: 7px;
-      background: rgba(13, 21, 38, 0.92);
-      border: 1px solid var(--border-subtle);
-      font-size: 9.5px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      color: var(--text-sub);
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 7px;
+      background: rgba(13, 21, 38, 0.9); border: 1px solid var(--border-subtle); font-size: 9.5px; font-weight: 800; color: var(--text-sub);
     }
+    .hw-chip.is-on { border-color: var(--emerald-border); background: rgba(16, 185, 129, 0.10); color: #e2e8f0; }
+    .hw-chip.is-on .hw-val { color: var(--emerald); }
+    .hw-chip.is-off { border-color: var(--crimson-border); background: rgba(239, 68, 68, 0.14); color: #fecdd3; }
+    .hw-chip.is-off .hw-val { color: var(--crimson); }
+    .hw-chip.is-wait { border-color: var(--amber-border); background: rgba(245, 158, 11, 0.14); color: #fde68a; }
+    .hw-chip.is-wait .hw-val { color: var(--amber); }
 
-    .hw-chip.is-on {
-      border-color: var(--emerald-border);
-      background: rgba(16, 185, 129, 0.12);
-      color: #e2e8f0;
+    .fb-link-btn {
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.08s ease, filter 0.15s ease;
     }
-
-    .hw-chip.is-on .hw-val {
-      color: var(--emerald);
-    }
-
-    .hw-chip.is-wait {
-      border-color: var(--amber-border);
-      background: rgba(245, 158, 11, 0.14);
-      color: #fde68a;
-    }
-
-    .hw-chip.is-wait .hw-val {
-      color: var(--amber);
-    }
-
-    .hw-chip.is-off {
-      border-color: var(--crimson-border);
-      background: rgba(239, 68, 68, 0.16);
-      color: #fecdd3;
-    }
-
-    .hw-chip.is-off .hw-val {
-      color: var(--crimson);
-    }
+    .fb-link-btn:hover { filter: brightness(1.18); }
+    .fb-link-btn:active { transform: scale(0.96); }
 
     .btn-csv {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 7px;
+      background: var(--emerald-dim); border: 1px solid var(--emerald-border); color: #6ee7b7;
+      font-family: var(--font-mono); font-size: 9.5px; font-weight: 800; cursor: pointer;
+    }
+
+    .zoom-controls {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 2.5px 10px;
-      border-radius: 7px;
-      background: var(--emerald-dim);
-      border: 1px solid var(--emerald-border);
-      color: #6ee7b7;
+      gap: 3px;
+    }
+    .btn-zoom {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(13, 21, 38, 0.92);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
       font-family: var(--font-mono);
       font-size: 9.5px;
       font-weight: 800;
       cursor: pointer;
-      transition: all 0.12s ease;
     }
-
-    .btn-csv:active {
-      transform: scale(0.95);
-      background: var(--emerald);
+    .btn-zoom:active {
+      background: var(--cyan);
       color: #031018;
     }
 
-    /* ==========================================================================
-       WORKSPACE 3 KOLOM
-       ========================================================================== */
-    .workspace-grid {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: 1.05fr 0.90fr 1.15fr;
-      gap: 9px;
-      width: 100%;
-    }
+    .workspace-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.04fr 0.94fr 1.18fr; gap: 8px; width: 100%; }
 
     .hud-card {
-      background: var(--bg-card);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 0;
-      position: relative;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 7px 9px;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 0; position: relative;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
     }
 
-    .hud-card::before {
-      content: '';
-      position: absolute;
-      top: -1px;
-      left: 14px;
-      width: 34px;
-      height: 2px;
-      background: var(--cyan);
-      border-radius: 2px;
-      box-shadow: 0 0 8px var(--cyan);
-    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
+    .card-title { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cyan); display: flex; align-items: center; gap: 5px; }
+    .pip { width: 6px; height: 6px; border-radius: 1.5px; background: var(--cyan); }
 
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 5px;
-      border-bottom: 1px solid var(--border-subtle);
-      flex-shrink: 0;
-    }
-
-    .card-title {
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--cyan);
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .pip {
-      width: 6px;
-      height: 6px;
-      border-radius: 1.5px;
-      background: var(--cyan);
-      box-shadow: 0 0 6px var(--cyan);
-    }
-
-    /* ==========================================================================
-       KOLOM KIRI: D-PAD & PWM SPEED
-       ========================================================================== */
-    .dpad-stage {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 4px 0;
-    }
-
-    .dpad-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      gap: 6px;
-      width: min(100%, 174px);
-      height: min(100%, 144px);
-      touch-action: none;
-    }
+    .dpad-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 2px 0; }
+    .dpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 5px; width: min(100%, 168px); height: min(100%, 138px); touch-action: none; }
 
     .btn-dir {
       background: linear-gradient(180deg, rgba(28, 41, 68, 0.95) 0%, rgba(13, 20, 35, 0.98) 100%);
-      border: 1px solid rgba(0, 240, 255, 0.30);
-      border-radius: 10px;
-      color: var(--text-main);
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      cursor: pointer;
-      touch-action: none;
-      box-shadow: 0 2px 0 #040710, inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      transition: transform 0.06s ease, background 0.1s ease, box-shadow 0.1s ease;
+      border: 1px solid rgba(0, 240, 255, 0.30); border-radius: 10px; color: var(--text-main);
+      font-size: 10px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      cursor: pointer; touch-action: none;
     }
+    .btn-dir svg { width: 14px; height: 14px; stroke-width: 2.6; }
+    .btn-dir.active, .btn-dir:active { background: rgba(0, 240, 255, 0.38); border-color: var(--cyan); color: #ffffff; }
+    .btn-stop { background: rgba(239, 68, 68, 0.28); border-color: var(--crimson-border); color: #fecaca; border-radius: 50%; }
+    .btn-stop.active, .btn-stop:active { background: var(--crimson); color: #ffffff; }
 
-    .btn-dir svg {
-      width: 14px;
-      height: 14px;
-      stroke-width: 2.6;
-    }
+    .sub-box { background: var(--bg-sub); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .sub-label { font-size: 9.5px; font-weight: 800; letter-spacing: 0.05em; color: var(--text-sub); text-transform: uppercase; }
 
-    .btn-dir.active, .btn-dir:active {
-      transform: translateY(2px) scale(0.95);
-      background: linear-gradient(180deg, rgba(0, 240, 255, 0.38) 0%, rgba(0, 175, 210, 0.26) 100%);
-      border-color: var(--cyan);
-      color: #ffffff;
-      box-shadow: 0 0 14px rgba(0, 240, 255, 0.6);
-    }
+    .pwm-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--amber), var(--crimson)); outline: none; }
+    .pwm-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #ffffff; border: 2.5px solid var(--cyan); }
 
-    .btn-stop {
-      background: linear-gradient(180deg, rgba(239, 68, 68, 0.28) 0%, rgba(153, 27, 27, 0.34) 100%);
-      border-color: var(--crimson-border);
-      color: #fecaca;
-      border-radius: 50%;
-    }
+    .speed-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+    .mini-btn { background: rgba(24, 35, 58, 0.94); border: 1px solid rgba(148, 163, 184, 0.24); border-radius: 6px; color: var(--text-main); font-family: var(--font-mono); font-size: 9px; font-weight: 800; padding: 3.5px 0; text-align: center; cursor: pointer; }
+    .mini-btn.is-active { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
 
-    .btn-stop.active, .btn-stop:active {
-      background: var(--crimson);
-      border-color: #ffffff;
-      color: #ffffff;
-      box-shadow: 0 0 16px rgba(239, 68, 68, 0.78);
-    }
-
-    .sub-box {
-      background: var(--bg-sub);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 6px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      flex-shrink: 0;
-    }
-
-    .row-between {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-    }
-
-    .sub-label {
-      font-size: 9.5px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      color: var(--text-sub);
-      text-transform: uppercase;
-    }
-
-    .pwm-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--emerald) 0%, var(--cyan) 55%, var(--amber) 85%, var(--crimson) 100%);
-      outline: none;
-      cursor: pointer;
-      touch-action: pan-x;
-    }
-
-    .pwm-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      background: #ffffff;
-      border: 2.5px solid var(--cyan);
-      box-shadow: 0 0 8px var(--cyan);
-      cursor: pointer;
-    }
-
-    .speed-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 4px;
-    }
-
-    .mini-btn {
-      background: rgba(24, 35, 58, 0.94);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      border-radius: 6px;
-      color: var(--text-main);
-      font-family: var(--font-mono);
-      font-size: 9px;
-      font-weight: 800;
-      padding: 4px 0;
-      text-align: center;
-      cursor: pointer;
-    }
-
-    .mini-btn:active {
-      transform: scale(0.94);
-      background: var(--cyan);
-      color: #031018;
-    }
-
-    .mini-btn.is-active {
-      background: var(--cyan-dim);
-      border-color: var(--cyan);
-      color: var(--cyan);
-    }
-
-    /* ==========================================================================
-       KOLOM TENGAH: SYSTEM LOG // NEXUS
-       ========================================================================== */
-    .btn-clear {
-      background: var(--crimson-dim);
-      border: 1px solid var(--crimson-border);
-      color: #fecaca;
-      border-radius: 6px;
-      padding: 2px 7px;
-      font-family: var(--font-mono);
-      font-size: 9px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .btn-clear:active {
-      background: var(--crimson);
-      color: #ffffff;
-    }
-
-    .log-terminal {
-      flex: 1;
-      min-height: 0;
-      margin-top: 6px;
-      background: rgba(3, 6, 12, 0.94);
-      border: 1px solid rgba(0, 240, 255, 0.16);
-      border-radius: 10px;
-      padding: 6px 8px;
-      overflow-y: auto;
-      font-family: var(--font-mono);
-      font-size: 9.8px;
-      line-height: 1.44;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      touch-action: pan-y;
-    }
-
-    .log-terminal::-webkit-scrollbar {
-      width: 4px;
-    }
-
-    .log-terminal::-webkit-scrollbar-thumb {
-      background: rgba(0, 240, 255, 0.35);
-      border-radius: 4px;
-    }
-
-    .log-row {
-      border-bottom: 1px dashed rgba(148, 163, 184, 0.12);
-      padding-bottom: 2px;
-      word-break: break-word;
-    }
-
-    .log-row.is-alert {
-      background: rgba(239, 68, 68, 0.16);
-      border-left: 2px solid var(--crimson);
-      padding: 2.5px 5px;
-      border-radius: 4px;
-      color: #fecdd3;
-    }
-
+    .btn-clear { background: var(--crimson-dim); border: 1px solid var(--crimson-border); color: #fecaca; border-radius: 6px; padding: 2px 7px; font-family: var(--font-mono); font-size: 9px; font-weight: 800; cursor: pointer; }
+    .log-terminal { flex: 1; min-height: 0; margin-top: 5px; background: rgba(3, 6, 12, 0.92); border: 1px solid rgba(0, 240, 255, 0.16); border-radius: 10px; padding: 6px 7px; overflow-y: auto; font-family: var(--font-mono); font-size: 9.8px; line-height: 1.42; display: flex; flex-direction: column; gap: 3px; }
+    .log-row { border-bottom: 1px dashed rgba(148, 163, 184, 0.12); padding-bottom: 2px; word-break: break-word; }
+    .log-row.is-alert { background: rgba(239, 68, 68, 0.14); border-left: 2px solid var(--crimson); padding: 2px 4px; border-radius: 4px; color: #fecdd3; }
     .log-ts { color: var(--text-dim); }
-    .tag-gerak   { color: var(--cyan); font-weight: 800; }
-    .tag-speed   { color: var(--amber); font-weight: 800; }
-    .tag-servo   { color: #c084fc; font-weight: 800; }
-    .tag-capit   { color: var(--emerald); font-weight: 800; }
-    .tag-nexus   { color: #38bdf8; font-weight: 800; }
-    .tag-offline { color: var(--crimson); font-weight: 800; }
-    .tag-mcc     { color: #f472b6; font-weight: 800; }
+    .tag-gerak { color: var(--cyan); font-weight: 800; }
+    .tag-speed { color: var(--amber); font-weight: 800; }
+    .tag-servo { color: #c084fc; font-weight: 800; }
+    .tag-capit { color: var(--emerald); font-weight: 800; }
+    .tag-hw { color: #38bdf8; font-weight: 800; }
+    .tag-baterai { color: var(--crimson); font-weight: 800; }
 
-    /* ==========================================================================
-       KOLOM KANAN: LENGAN, CAPIT & MISI MCC
-       ========================================================================== */
-    .arm-stack {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 6px;
-      padding-top: 5px;
-    }
-
-    .servo-track {
-      width: 100%;
-      height: 6px;
-      background: #04070f;
-      border-radius: 999px;
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      overflow: hidden;
-    }
-
-    .servo-fill {
-      height: 100%;
-      width: 50%;
-      background: linear-gradient(90deg, var(--cyan), var(--violet));
-      border-radius: 999px;
-      transition: width 0.12s ease-out;
-    }
-
-    .pair-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-
-    .mcc-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 5px;
-    }
+    .arm-stack { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding-top: 4px; }
+    .servo-track { width: 100%; height: 6px; background: #04070f; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.2); overflow: hidden; }
+    .servo-fill { height: 100%; width: 50%; background: linear-gradient(90deg, var(--cyan), var(--violet)); transition: width 0.12s ease-out; }
+    .pair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .mcc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 
     .btn-action {
       background: linear-gradient(180deg, rgba(28, 41, 68, 0.95) 0%, rgba(13, 20, 35, 0.98) 100%);
-      border: 1px solid rgba(0, 240, 255, 0.30);
-      border-radius: 8px;
-      color: var(--text-main);
-      font-size: 10px;
-      font-weight: 800;
-      padding: 6.5px 4px;
-      cursor: pointer;
-      touch-action: none;
-      box-shadow: 0 2px 0 #040710;
+      border: 1px solid rgba(0, 240, 255, 0.30); border-radius: 8px; color: var(--text-main);
+      font-size: 9.5px; font-weight: 800; padding: 6px 4px; cursor: pointer; touch-action: none;
     }
+    .btn-action:active, .btn-action.is-held { background: var(--cyan); color: #031018; }
+    .btn-action.open-on { background: rgba(16, 185, 129, 0.30); border-color: var(--emerald); }
+    .btn-action.close-btn { border-color: var(--amber-border); color: #fde68a; }
+    .btn-action.close-on { background: rgba(245, 158, 11, 0.32); border-color: var(--amber); color: #ffffff; }
+    .btn-mcc { background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(168, 85, 247, 0.5); color: #e9d5ff; font-size: 9px; padding: 5px 2px; border-radius: 7px; font-weight: 800; cursor: pointer; }
+    .btn-mcc:active { background: var(--violet); color: #fff; }
 
-    .btn-action:active, .btn-action.is-held {
-      background: var(--cyan);
-      color: #031018;
-    }
+    .jaw-badge { padding: 1.5px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: 9px; font-weight: 800; background: var(--emerald-dim); border: 1px solid var(--emerald-border); color: var(--emerald); }
+    .jaw-badge.is-closed { background: var(--amber-dim); border-color: var(--amber-border); color: var(--amber); }
 
-    .btn-action.open-on {
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.34) 0%, rgba(6, 95, 70, 0.30) 100%);
-      border-color: var(--emerald);
-      color: #ffffff;
-    }
-
-    .btn-action.close-btn {
-      border-color: var(--amber-border);
-      color: #fde68a;
-    }
-
-    .btn-action.close-on {
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.36) 0%, rgba(146, 64, 14, 0.30) 100%);
-      border-color: var(--amber);
-      color: #ffffff;
-    }
-
-    .btn-mcc {
-      background: var(--violet-dim);
-      border: 1px solid var(--violet-border);
-      color: #f3e8ff;
-      border-radius: 7px;
-      font-family: var(--font-mono);
-      font-size: 9px;
-      font-weight: 800;
-      padding: 6px 2px;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.1s ease;
-    }
-
-    .btn-mcc:active {
-      background: var(--violet);
-      color: #ffffff;
-      transform: scale(0.96);
-    }
-
-    .jaw-badge {
-      padding: 1.5px 8px;
-      border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 9px;
-      font-weight: 800;
-      background: var(--emerald-dim);
-      border: 1px solid var(--emerald-border);
-      color: var(--emerald);
-    }
-
-    .jaw-badge.is-closed {
-      background: var(--amber-dim);
-      border-color: var(--amber-border);
-      color: var(--amber);
-    }
-
-    .seg-meter {
-      display: grid;
-      grid-template-columns: repeat(10, 1fr);
-      gap: 3px;
-      height: 7px;
-      padding: 1px;
-      background: #04070f;
-      border-radius: 4px;
-      border: 1px solid rgba(148, 163, 184, 0.2);
-    }
-
-    .seg-cell {
-      border-radius: 2px;
-      background: rgba(148, 163, 184, 0.14);
-    }
-
-    .seg-cell.lit-low  { background: var(--emerald); }
-    .seg-cell.lit-mid  { background: var(--amber); }
+    .seg-meter { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; height: 8px; padding: 1px; background: #04070f; border-radius: 4px; border: 1px solid rgba(148, 163, 184, 0.2); }
+    .seg-cell { border-radius: 2px; background: rgba(148, 163, 184, 0.14); }
+    .seg-cell.lit-low { background: var(--emerald); }
+    .seg-cell.lit-mid { background: var(--amber); }
     .seg-cell.lit-high { background: var(--crimson); }
+    .force-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 
-    .force-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-    }
-
-    .portrait-guard {
-      position: fixed;
-      inset: 0;
-      z-index: 999;
-      background: rgba(5, 8, 17, 0.96);
-      backdrop-filter: blur(14px);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 20px;
-      gap: 12px;
-    }
-
-    .portrait-guard.show {
-      display: flex;
-    }
+    .portrait-guard { position: fixed; inset: 0; z-index: 999; background: rgba(5, 8, 17, 0.96); display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; gap: 12px; }
+    .portrait-guard.show { display: flex; }
   </style>
 </head>
 <body>
 
-  <!-- OVERLAY MODE PORTRAIT -->
   <div id="portraitGuard" class="portrait-guard">
-    <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="1.8">
-      <rect x="6" y="2" width="12" height="20" rx="2.5"/>
-      <line x1="12" y1="18" x2="12.01" y2="18"/>
-    </svg>
-    <h2 style="font-size: 16px; font-weight: 800;">PUTAR HP KE MODE LANDSCAPE</h2>
-    <p style="font-size: 12px; color: var(--text-sub); max-width: 330px;">
-      Dashboard <strong>MECH-OS // TEAM NEXUS</strong> dirancang khusus untuk tampilan horizontal penuh tanpa scroll.
-    </p>
-    <button type="button" id="btnBypassPortrait" class="btn-csv" style="padding: 6px 16px; font-size: 11px;">
-      Tetap Tampilkan di Layar Ini
-    </button>
+    <h2 style="font-size: 16px; font-weight: 800; color: var(--cyan);">PUTAR HP KE MODE LANDSCAPE</h2>
+    <p style="font-size: 12px; color: var(--text-sub); max-width: 320px;">Dashboard <strong>TEAM NEXUS</strong> menggunakan tampilan horizontal penuh agar seluruh kontrol dan telemetri terlihat bersamaan.</p>
+    <button type="button" id="btnBypassPortrait" class="btn-csv" style="padding: 6px 14px;">Tetap Tampilkan</button>
   </div>
 
-  <!-- KONTENER UTAMA COCKPIT LANDSCAPE -->
-  <div class="cockpit-shell">
-
-    <!-- TOP HEADER: HYPER ISLAND & STATUS STRIP -->
+  <div id="cockpitShell" class="cockpit-shell">
     <header class="top-header">
       <div id="hyperIsland" class="hyper-island">
         <div class="island-pill">
-          <span id="connDot" class="conn-dot"></span>
-          <span id="connStatusText" class="mono" style="font-size: 10.5px; color: var(--crimson);">NEXUS OFFLINE</span>
+          <span id="connDot" class="conn-dot wait"></span>
+          <span id="connStatusText" class="mono" style="font-size: 10.5px; color: var(--amber);">NEXUS CHECK</span>
         </div>
 
         <div class="island-sep"></div>
 
-        <div class="island-pill" title="Sensor Suhu MLX90614">
+        <div class="island-pill">
           <span class="lbl-micro">AMB</span>
           <span id="ambTempVal" class="mono temp-amb">--.-°C</span>
           <span class="lbl-micro" style="margin-left: 3px;">OBJ</span>
@@ -765,70 +263,67 @@
 
         <div class="island-sep"></div>
 
-        <div class="island-pill" title="Real-Time Clock (RTC)">
+        <div class="island-pill">
           <span id="rtcClockVal" class="mono rtc-clock">00:00:00</span>
           <span id="rtcDateVal" class="mono rtc-date">2026-12-03</span>
         </div>
 
         <div class="island-sep"></div>
 
-        <div class="bat-pill" title="Tegangan & Persentase Baterai Robot">
+        <div class="island-pill">
           <div class="bat-shell"><div id="batFillBar" class="bat-fill" style="width: 85%;"></div></div>
           <span id="batReadout" class="mono" style="font-size: 10.5px; color: var(--emerald);">85% (8.1V)</span>
         </div>
       </div>
 
       <div class="hw-strip">
-        <div id="chipWifi" class="hw-chip is-off">WIFI: <span id="valWifi" class="hw-val">OFFLINE</span></div>
-        <div id="chipMcc" class="hw-chip is-wait">FIREBASE DOSEN: <span id="valMcc" class="hw-val">MENUNGGU</span></div>
+        <div id="chipWifi" class="hw-chip is-off">WIFI: <span id="valWifi" class="hw-val">CHECKING</span></div>
+        <a id="chipFbTim" href="https://nexus-garuda-default-rtdb.asia-southeast1.firebasedatabase.app/.json?print=pretty" target="_blank" rel="noopener" class="hw-chip is-wait fb-link-btn" title="Klik untuk melihat data JSON Firebase Tim NEXUS">FIREBASE TIM: <span id="valFbTim" class="hw-val">CHECKING</span></a>
+        <a id="chipFbDosen" href="https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/team27.json?print=pretty" target="_blank" rel="noopener" class="hw-chip is-wait fb-link-btn" title="Klik untuk melihat data JSON Firebase MCC Dosen (Team 27)">FIREBASE DOSEN: <span id="valFbDosen" class="hw-val">MENUNGGU</span></a>
         <div id="chipRssi" class="hw-chip is-off">RSSI: <span id="valRssi" class="hw-val">-- dBm</span></div>
         <div id="chipMlx" class="hw-chip is-off">MLX90614: <span id="valMlx" class="hw-val">OFF</span></div>
         <div id="chipRtc" class="hw-chip is-off">RTC: <span id="valRtc" class="hw-val">OFF</span></div>
         <div id="chipSd" class="hw-chip is-off">SD: <span id="valSd" class="hw-val">OFF</span></div>
-
-        <button type="button" id="btnDownloadCsv" class="btn-csv">
-          ⬇ UNDUH LOG CSV (<span id="csvCountVal">0</span>)
-        </button>
+        <button type="button" id="btnDownloadCsv" class="btn-csv">⬇ UNDUH LOG CSV (<span id="csvCountVal">0</span>)</button>
+        <div class="zoom-controls">
+          <button type="button" id="btnZoomOut" class="btn-zoom" title="Perkecil Tampilan">−</button>
+          <button type="button" id="btnZoomReset" class="btn-zoom" title="Reset Zoom"><span id="zoomPctText">100%</span></button>
+          <button type="button" id="btnZoomIn" class="btn-zoom" title="Perbesar Tampilan">+</button>
+        </div>
       </div>
     </header>
 
-    <!-- WORKSPACE UTAMA 3 KOLOM -->
     <main class="workspace-grid">
-
-      <!-- KOLOM KIRI: NAVIGASI ROBOT & PWM -->
-      <section class="hud-card" aria-label="Navigasi Robot">
+      <!-- KOLOM KIRI: NAVIGASI D-PAD & PWM SPEED -->
+      <section class="hud-card">
         <div class="card-head">
-          <div class="card-title"><span class="pip"></span> Navigasi Robot</div>
-          <span id="navStateBadge" class="mono" style="font-size: 10px; color: var(--emerald);">STOP</span>
+          <div class="card-title"><span class="pip"></span>Navigasi Robot</div>
+          <span id="navStateBadge" class="mono" style="font-size: 10px; color: var(--emerald);">STANDBY</span>
         </div>
 
         <div class="dpad-stage">
-          <div class="dpad-grid">
+          <div id="dpadGrid" class="dpad-grid">
             <div></div>
-            <button type="button" class="btn-dir" data-dir="ATAS" aria-label="Atas">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+            <button type="button" class="btn-dir" data-dir="ATAS">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"/></svg>
               <span>ATAS</span>
             </button>
             <div></div>
-
-            <button type="button" class="btn-dir" data-dir="KIRI" aria-label="Kiri">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <button type="button" class="btn-dir" data-dir="KIRI">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 18 9 12 15 6"/></svg>
               <span>KIRI</span>
             </button>
-
-            <button type="button" class="btn-dir btn-stop" data-dir="STOP" aria-label="Stop">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            <button type="button" class="btn-dir btn-stop" data-dir="STOP">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
               <span>STOP</span>
             </button>
-
-            <button type="button" class="btn-dir" data-dir="KANAN" aria-label="Kanan">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <button type="button" class="btn-dir" data-dir="KANAN">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="9 18 15 12 9 6"/></svg>
               <span>KANAN</span>
             </button>
-
             <div></div>
-            <button type="button" class="btn-dir" data-dir="BAWAH" aria-label="Bawah">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            <button type="button" class="btn-dir" data-dir="BAWAH">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"/></svg>
               <span>BAWAH</span>
             </button>
             <div></div>
@@ -840,9 +335,7 @@
             <span class="sub-label">PWM SPEED (0-255)</span>
             <span id="pwmReadout" class="mono" style="font-size: 10.5px; color: var(--cyan);">180 / 255 (71%)</span>
           </div>
-
           <input type="range" id="pwmSlider" class="pwm-slider" min="0" max="255" value="180" />
-
           <div class="speed-grid">
             <button type="button" id="btnSpeedMinus" class="mini-btn">-15</button>
             <button type="button" class="mini-btn speed-preset" data-speed="0">0</button>
@@ -854,26 +347,19 @@
         </div>
       </section>
 
-      <!-- KOLOM TENGAH: SYSTEM LOG // NEXUS -->
-      <section class="hud-card" aria-label="System Log">
+      <!-- KOLOM TENGAH: SYSTEM LOG REAL-TIME (TERSINKRON KE SEMUA PERANGKAT) -->
+      <section class="hud-card">
         <div class="card-head">
-          <div class="card-title">
-            <span class="pip" style="background: var(--emerald); box-shadow: 0 0 6px var(--emerald);"></span>
-            System Log // NEXUS
-          </div>
+          <div class="card-title"><span class="pip" style="background: var(--emerald);"></span>System Log // NEXUS</div>
           <button type="button" id="btnClearLog" class="btn-clear">CLEAR</button>
         </div>
-
-        <div id="logTerminal" class="log-terminal" role="log" aria-live="polite"></div>
+        <div id="logTerminal" class="log-terminal"></div>
       </section>
 
-      <!-- KOLOM KANAN: LENGAN, CAPIT & MISI -->
-      <section class="hud-card" aria-label="Lengan Capit dan Misi">
+      <!-- KOLOM KANAN: SERVO LENGAN, CAPIT & LAPORAN MCC JURI -->
+      <section class="hud-card">
         <div class="card-head">
-          <div class="card-title">
-            <span class="pip" style="background: var(--violet); box-shadow: 0 0 6px var(--violet);"></span>
-            Lengan, Capit &amp; Misi
-          </div>
+          <div class="card-title"><span class="pip" style="background: var(--violet);"></span>Lengan, Capit &amp; Misi</div>
           <span id="jawBadge" class="jaw-badge">TERBUKA</span>
         </div>
 
@@ -883,9 +369,7 @@
               <span class="sub-label">SERVO LENGAN (GPIO 23)</span>
               <span id="servoAngleText" class="mono" style="font-size: 11px; color: var(--cyan);">90°</span>
             </div>
-            <div class="servo-track">
-              <div id="servoFillBar" class="servo-fill" style="width: 50%;"></div>
-            </div>
+            <div class="servo-track"><div id="servoFillBar" class="servo-fill" style="width: 50%;"></div></div>
             <div class="pair-grid">
               <button type="button" id="btnServoDown" class="btn-action">▼ TURUN (TAHAN)</button>
               <button type="button" id="btnServoUp" class="btn-action">▲ NAIK (TAHAN)</button>
@@ -897,14 +381,11 @@
               <button type="button" id="btnGripOpen" class="btn-action open-on">BUKA CAPIT</button>
               <button type="button" id="btnGripClose" class="btn-action close-btn">TUTUP CAPIT</button>
             </div>
-
             <div class="row-between">
               <span class="sub-label">KEKUATAN CAPIT</span>
               <span id="gripForcePctText" class="mono" style="font-size: 10.5px; color: var(--amber);">50%</span>
             </div>
-
             <div id="segMeter" class="seg-meter"></div>
-
             <div class="force-grid">
               <button type="button" id="btnForceSub" class="mini-btn">-10%</button>
               <button type="button" class="mini-btn force-preset" data-force="0">0%</button>
@@ -914,17 +395,17 @@
             </div>
           </div>
 
+          <!-- TOMBOL LAPOR CHECKPOINT KE MCC JURI (VIA ESP32) -->
           <div class="sub-box">
             <span class="sub-label">KIRIM NOTIFIKASI MCC JURI</span>
             <div class="mcc-grid">
-              <button type="button" class="btn-mcc" data-mcc="HOTSPOT_DETECTED">🔥 HOTSPOT</button>
-              <button type="button" class="btn-mcc" data-mcc="VICTIM_FOUND">🧍 VICTIM</button>
-              <button type="button" class="btn-mcc" data-mcc="RESCUE_COMPLETED">🚁 HELIPAD</button>
+              <button type="button" class="btn-mcc" data-mcc="Hotspot Detected">🔥 HOTSPOT</button>
+              <button type="button" class="btn-mcc" data-mcc="Victim Found">🧍 VICTIM</button>
+              <button type="button" class="btn-mcc" data-mcc="Rescue Completed">🚁 HELIPAD</button>
             </div>
           </div>
         </div>
       </section>
-
     </main>
   </div>
 
@@ -932,29 +413,37 @@
     (function () {
       'use strict';
 
-      // ========================================================================
-      // KONFIGURASI FIREBASE TIM NEXUS & FIREBASE MCC JURI (TEAM 27)
-      // ========================================================================
-      const FIREBASE_TIM_URL = 'https://nexus-garuda-default-rtdb.asia-southeast1.firebasedatabase.app';
-      const FIREBASE_MCC_URL = 'https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/team27.json';
+      // URL DATABASE REALTIME TIM NEXUS & MCC DOSEN
+      const FIREBASE_TIM_URL = "https://nexus-garuda-default-rtdb.asia-southeast1.firebasedatabase.app";
+      const FIREBASE_MCC_URL = "https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/team27.json";
 
-      const OFFLINE_TIMEOUT_MS = 3500; // 3.5 detik toleransi heartbeat ESP32
+      // ID unik untuk membedakan perangkat ini dengan HP/Laptop lain
+      const DEVICE_ID = Math.random().toString(36).substring(2, 8);
 
       const state = {
         pwmSpeed: 180,
-        gripForce: 50,
+        servoAngle: 90,
         gripClosed: false,
-        lastEspUptime: null,
-        lastTelemetryRecvAt: 0,
-        isEspOnline: false,
+        gripForce: 50,
         prevHotSpot: false,
-        csvRows: ['Timestamp_RTC,Suhu_Ambient_C,Suhu_Objek_C,Baterai_V,Baterai_Pct,RSSI_dBm'],
-        ctrlQueue: [],
-        ctrlBusy: false,
-        portraitBypassed: false
+        prevMlxOk: null,
+        prevRtcOk: null,
+        prevSdOk: null,
+        csvRows: ['Timestamp_RTC,Suhu_Ambient_C,Suhu_Objek_C,Baterai_V,Baterai_Pct'],
+        portraitBypassed: false,
+        // Variabel Heartbeat ESP32
+        lastEspUptime: null,
+        lastHeartbeatTime: 0,
+        connState: 'INIT', // 'INIT' | 'LIVE' | 'OFFLINE'
+        // Penanda log terakhir yang sudah ditampilkan agar sinkron antar-perangkat
+        lastSeenLogId: null,
+        zoomScale: Number(localStorage.getItem('nexus_cockpit_zoom')) || 1.0
       };
 
+      const HEARTBEAT_TIMEOUT_MS = 3500;
+
       const dom = {
+        cockpitShell: document.getElementById('cockpitShell'),
         portraitGuard: document.getElementById('portraitGuard'),
         btnBypassPortrait: document.getElementById('btnBypassPortrait'),
         hyperIsland: document.getElementById('hyperIsland'),
@@ -966,20 +455,19 @@
         rtcDateVal: document.getElementById('rtcDateVal'),
         batFillBar: document.getElementById('batFillBar'),
         batReadout: document.getElementById('batReadout'),
-        chipWifi: document.getElementById('chipWifi'),
-        valWifi: document.getElementById('valWifi'),
-        chipMcc: document.getElementById('chipMcc'),
-        valMcc: document.getElementById('valMcc'),
-        chipRssi: document.getElementById('chipRssi'),
-        valRssi: document.getElementById('valRssi'),
-        chipMlx: document.getElementById('chipMlx'),
-        valMlx: document.getElementById('valMlx'),
-        chipRtc: document.getElementById('chipRtc'),
-        valRtc: document.getElementById('valRtc'),
-        chipSd: document.getElementById('chipSd'),
-        valSd: document.getElementById('valSd'),
+        chipWifi: document.getElementById('chipWifi'), valWifi: document.getElementById('valWifi'),
+        chipFbTim: document.getElementById('chipFbTim'), valFbTim: document.getElementById('valFbTim'),
+        chipFbDosen: document.getElementById('chipFbDosen'), valFbDosen: document.getElementById('valFbDosen'),
+        chipRssi: document.getElementById('chipRssi'), valRssi: document.getElementById('valRssi'),
+        chipMlx: document.getElementById('chipMlx'), valMlx: document.getElementById('valMlx'),
+        chipRtc: document.getElementById('chipRtc'), valRtc: document.getElementById('valRtc'),
+        chipSd: document.getElementById('chipSd'), valSd: document.getElementById('valSd'),
         btnDownloadCsv: document.getElementById('btnDownloadCsv'),
         csvCountVal: document.getElementById('csvCountVal'),
+        btnZoomOut: document.getElementById('btnZoomOut'),
+        btnZoomReset: document.getElementById('btnZoomReset'),
+        btnZoomIn: document.getElementById('btnZoomIn'),
+        zoomPctText: document.getElementById('zoomPctText'),
         navStateBadge: document.getElementById('navStateBadge'),
         pwmReadout: document.getElementById('pwmReadout'),
         pwmSlider: document.getElementById('pwmSlider'),
@@ -1000,105 +488,108 @@
         btnForceAdd: document.getElementById('btnForceAdd')
       };
 
-      function addLog(tagClass, tagText, message, isAlert = false) {
-        const now = new Date().toTimeString().split(' ')[0];
+      // Pengaturan Zoom Tampilan
+      function applyZoom(val) {
+        const clamped = Math.min(1.25, Math.max(0.75, Number(val.toFixed(2))));
+        state.zoomScale = clamped;
+        localStorage.setItem('nexus_cockpit_zoom', String(clamped));
+        dom.cockpitShell.style.transform = `scale(${clamped})`;
+        dom.cockpitShell.style.width = `${(100 / clamped).toFixed(2)}%`;
+        dom.cockpitShell.style.height = `${(100 / clamped).toFixed(2)}dvh`;
+        dom.zoomPctText.textContent = `${Math.round(clamped * 100)}%`;
+      }
+
+      dom.btnZoomOut.addEventListener('click', () => applyZoom(state.zoomScale - 0.05));
+      dom.btnZoomIn.addEventListener('click', () => applyZoom(state.zoomScale + 0.05));
+      dom.btnZoomReset.addEventListener('click', () => applyZoom(1.0));
+
+      // Cetak baris log ke layar lokal
+      function renderLogLine(tagClass, tagText, message, isAlert = false, customTs = null) {
+        const ts = customTs || new Date().toTimeString().split(' ')[0];
         const row = document.createElement('div');
         row.className = isAlert ? 'log-row is-alert' : 'log-row';
-        row.innerHTML = `<span class="log-ts">[${now}]</span> <span class="tag-${tagClass}">[${tagText}]</span> ${message}`;
+        row.innerHTML = `<span class="log-ts">[${ts}]</span> <span class="tag-${tagClass}">[${tagText}]</span> ${message}`;
         dom.logTerminal.appendChild(row);
-        while (dom.logTerminal.children.length > 90) {
-          dom.logTerminal.removeChild(dom.logTerminal.firstChild);
-        }
+        while (dom.logTerminal.children.length > 80) dom.logTerminal.removeChild(dom.logTerminal.firstChild);
         dom.logTerminal.scrollTop = dom.logTerminal.scrollHeight;
       }
 
-      function setChipState(chipEl, valEl, mode, text) {
-        chipEl.classList.remove('is-on', 'is-wait', 'is-off');
-        chipEl.classList.add(mode);
-        valEl.textContent = text;
+      // Cetak log sekaligus siarkan ke Firebase agar muncul di HP lain & Laptop
+      function broadcastLog(tagClass, tagText, message, isAlert = false) {
+        const ts = new Date().toTimeString().split(' ')[0];
+        const logId = `${Date.now()}_${DEVICE_ID}`;
+        state.lastSeenLogId = logId;
+        renderLogLine(tagClass, tagText, message, isAlert, ts);
+        return {
+          log_id: logId,
+          log_ts: ts,
+          log_cls: tagClass,
+          log_tag: tagText,
+          log_msg: message,
+          log_alert: isAlert
+        };
       }
 
-      function setOfflineVisuals(withLog) {
-        dom.connDot.classList.remove('online');
-        dom.connStatusText.textContent = 'NEXUS OFFLINE';
-        dom.connStatusText.style.color = 'var(--crimson)';
+      // Mengubah tampilan status NEXUS LIVE vs NEXUS OFFLINE sekaligus meng-OFF-kan komponen saat putus
+      function setConnectionState(newState) {
+        if (state.connState === newState) return;
+        state.connState = newState;
 
-        setChipState(dom.chipWifi, dom.valWifi, 'is-off', 'OFFLINE');
-        setChipState(dom.chipRssi, dom.valRssi, 'is-off', '-- dBm');
-        setChipState(dom.chipMlx, dom.valMlx, 'is-off', 'OFF');
-        setChipState(dom.chipRtc, dom.valRtc, 'is-off', 'OFF');
-        setChipState(dom.chipSd, dom.valSd, 'is-off', 'OFF');
+        if (newState === 'LIVE') {
+          dom.connDot.className = 'conn-dot';
+          dom.connStatusText.textContent = 'NEXUS LIVE';
+          dom.connStatusText.style.color = 'var(--emerald)';
+          dom.chipWifi.className = 'hw-chip is-on';
+          dom.chipFbTim.className = 'hw-chip is-on fb-link-btn';
+          dom.valFbTim.textContent = 'TERHUBUNG';
+          renderLogLine('hw', 'NEXUS', 'ESP32 terhubung! Telemetri robot aktif.');
+        } else if (newState === 'OFFLINE') {
+          dom.connDot.className = 'conn-dot error';
+          dom.connStatusText.textContent = 'NEXUS OFFLINE';
+          dom.connStatusText.style.color = 'var(--crimson)';
+          dom.chipWifi.className = 'hw-chip is-off';
+          dom.valWifi.textContent = 'OFFLINE';
+          dom.chipFbTim.className = 'hw-chip is-off fb-link-btn';
+          dom.valFbTim.textContent = 'OFFLINE';
+          dom.chipRssi.className = 'hw-chip is-off';
+          dom.valRssi.textContent = '-- dBm';
 
-        if (withLog && state.isEspOnline) {
-          addLog('offline', 'OFFLINE', 'Koneksi ESP32 terputus / robot mati (> 3.5 detik).', true);
+          // Pastikan semua komponen langsung berubah OFF saat robot dilepas / mati
+          dom.chipMlx.className = 'hw-chip is-off';
+          dom.valMlx.textContent = 'OFF';
+          dom.chipRtc.className = 'hw-chip is-off';
+          dom.valRtc.textContent = 'OFF';
+          dom.chipSd.className = 'hw-chip is-off';
+          dom.valSd.textContent = 'OFF';
+          dom.ambTempVal.textContent = '--.-°C';
+          dom.objTempVal.textContent = '--.-°C';
+          dom.objTempVal.classList.remove('is-hot');
+          dom.hyperIsland.classList.remove('hot-alert');
+
+          state.prevMlxOk = null;
+          state.prevRtcOk = null;
+          state.prevSdOk = null;
+
+          renderLogLine('baterai', 'OFFLINE', 'Koneksi ESP32 terputus / robot mati (> 3.5 detik).', true);
         }
-        state.isEspOnline = false;
       }
 
-      // ========================================================================
-      // ANTRIAN PATCH PERINTAH KE FIREBASE TIM (NON-BLOCKING & ANTI-NUMPUK)
-      // ========================================================================
-      function flushControlQueue() {
-        if (state.ctrlBusy || state.ctrlQueue.length === 0) return;
-        const payload = state.ctrlQueue.shift();
-        state.ctrlBusy = true;
-
+      function sendCloudControl(payloadObj, logMeta = null) {
         dom.hyperIsland.classList.add('tx-flash');
-        setTimeout(() => dom.hyperIsland.classList.remove('tx-flash'), 110);
+        setTimeout(() => dom.hyperIsland.classList.remove('tx-flash'), 120);
+
+        const bodyObj = logMeta ? Object.assign({}, payloadObj, logMeta) : payloadObj;
 
         fetch(`${FIREBASE_TIM_URL}/control.json`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        })
-          .catch(() => {})
-          .finally(() => {
-            state.ctrlBusy = false;
-            flushControlQueue();
-          });
+          body: JSON.stringify(bodyObj)
+        }).catch(() => {
+          setConnectionState('OFFLINE');
+        });
       }
 
-      function sendControl(payloadObj) {
-        if (state.ctrlQueue.length >= 2) {
-          state.ctrlQueue.splice(0, state.ctrlQueue.length - 1);
-        }
-        state.ctrlQueue.push(payloadObj);
-        flushControlQueue();
-      }
-
-      // ========================================================================
-      // KIRIM CHECKPOINT LANGSUNG KE FIREBASE MCC JURI (TEAM 27)
-      // ========================================================================
-      function sendMccCheckpoint(eventName, isAuto = false) {
-        setChipState(dom.chipMcc, dom.valMcc, 'is-wait', 'MENGIRIM...');
-        sendControl({ mcc_event: eventName });
-
-        fetch(FIREBASE_MCC_URL, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            team: 'NEXUS',
-            status: eventName,
-            source: isAuto ? 'AUTO_SENSOR' : 'OPERATOR_WEB',
-            timestamp: new Date().toISOString()
-          })
-        })
-          .then((res) => {
-            if (res.ok) {
-              setChipState(dom.chipMcc, dom.valMcc, 'is-on', `TERKIRIM (${eventName})`);
-              addLog('mcc', 'MCC JURI', `Checkpoint ${eventName} terkirim ke server juri!`);
-            } else {
-              setChipState(dom.chipMcc, dom.valMcc, 'is-off', 'GAGAL KIRIM');
-            }
-          })
-          .catch(() => {
-            setChipState(dom.chipMcc, dom.valMcc, 'is-off', 'GAGAL KIRIM');
-          });
-      }
-
-      // ========================================================================
-      // KONTROL D-PAD NAVIGASI ROBOT
-      // ========================================================================
+      // D-PAD NAVIGASI
       document.querySelectorAll('.btn-dir').forEach((btn) => {
         const dir = btn.dataset.dir;
         let ptrId = null;
@@ -1112,96 +603,78 @@
           if (dir === 'STOP') {
             dom.navStateBadge.textContent = 'STOP';
             dom.navStateBadge.style.color = 'var(--crimson)';
-            addLog('gerak', 'MOTOR', 'STOP Darurat');
-            sendControl({ dir: 'STOP', speed: 0 });
+            const logMeta = broadcastLog('gerak', 'MOTOR', 'STOP Darurat');
+            sendCloudControl({ dir: 'STOP', speed: 0 }, logMeta);
           } else {
             dom.navStateBadge.textContent = `${dir} @ ${state.pwmSpeed}`;
             dom.navStateBadge.style.color = 'var(--cyan)';
-            addLog('gerak', 'MOTOR', `${dir} (PWM: ${state.pwmSpeed})`);
-            sendControl({ dir: dir, speed: state.pwmSpeed });
+            const logMeta = broadcastLog('gerak', 'MOTOR', `${dir} (PWM: ${state.pwmSpeed})`);
+            sendCloudControl({ dir: dir, speed: state.pwmSpeed }, logMeta);
           }
         });
 
-        const onRelease = (e) => {
+        const onUp = (e) => {
           if (ptrId !== null && e.pointerId !== ptrId) return;
           ptrId = null;
           if (!btn.classList.contains('active')) return;
           btn.classList.remove('active');
-
           if (dir !== 'STOP') {
             dom.navStateBadge.textContent = 'STOP';
             dom.navStateBadge.style.color = 'var(--emerald)';
-            addLog('gerak', 'MOTOR', 'STOP (Tombol dilepas)');
-            sendControl({ dir: 'STOP', speed: state.pwmSpeed });
+            sendCloudControl({ dir: 'STOP', speed: state.pwmSpeed });
           }
         };
-
-        btn.addEventListener('pointerup', onRelease);
-        btn.addEventListener('pointercancel', onRelease);
+        btn.addEventListener('pointerup', onUp);
+        btn.addEventListener('pointercancel', onUp);
       });
 
-      // ========================================================================
-      // KONTROL PWM SPEED (0 - 255)
-      // ========================================================================
+      // PWM SPEED
       function setPwmSpeed(val, commit = true) {
         const clamped = Math.max(0, Math.min(255, Math.round(Number(val) || 0)));
         state.pwmSpeed = clamped;
         const pct = Math.round((clamped / 255) * 100);
         dom.pwmSlider.value = clamped;
         dom.pwmReadout.textContent = `${clamped} / 255 (${pct}%)`;
-
-        document.querySelectorAll('.speed-preset').forEach((btn) => {
-          btn.classList.toggle('is-active', Number(btn.dataset.speed) === clamped);
-        });
-
+        document.querySelectorAll('.speed-preset').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.speed) === clamped));
         if (commit) {
-          addLog('speed', 'PWM', `Speed diatur: ${clamped}`);
-          sendControl({ speed: clamped });
+          const logMeta = broadcastLog('speed', 'PWM', `Speed diatur: ${clamped}`);
+          sendCloudControl({ speed: clamped }, logMeta);
         }
       }
-
       dom.pwmSlider.addEventListener('input', (e) => setPwmSpeed(e.target.value, false));
       dom.pwmSlider.addEventListener('change', (e) => setPwmSpeed(e.target.value, true));
       dom.btnSpeedMinus.addEventListener('click', () => setPwmSpeed(state.pwmSpeed - 15, true));
       dom.btnSpeedPlus.addEventListener('click', () => setPwmSpeed(state.pwmSpeed + 15, true));
-      document.querySelectorAll('.speed-preset').forEach((btn) => {
-        btn.addEventListener('click', () => setPwmSpeed(Number(btn.dataset.speed), true));
-      });
+      document.querySelectorAll('.speed-preset').forEach((b) => b.addEventListener('click', () => setPwmSpeed(Number(b.dataset.speed), true)));
 
-      // ========================================================================
-      // KONTROL SERVO LENGAN & CAPIT (TAHAN / LEPAS)
-      // ========================================================================
-      function bindHoldButton(btn, keyName, holdVal, labelText, tagClass, tagName) {
+      // HOLD SERVO LENGAN & CAPIT
+      function bindHold(btn, fieldKey, holdVal, label, tagClass, tagName) {
         let ptrId = null;
-
-        const stopHold = (e) => {
-          if (e && ptrId !== null && e.pointerId !== ptrId) return;
-          ptrId = null;
-          if (!btn.classList.contains('is-held')) return;
-          btn.classList.remove('is-held');
-          addLog(tagClass, tagName, `${labelText} STOP`);
-          sendControl({ [keyName]: 0 });
-        };
-
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           ptrId = e.pointerId;
           try { btn.setPointerCapture(e.pointerId); } catch (_) {}
           btn.classList.add('is-held');
-          addLog(tagClass, tagName, `${labelText} (Tahan)`);
-          sendControl({ [keyName]: holdVal });
+          const logMeta = broadcastLog(tagClass, tagName, `${label} (Tahan)`);
+          sendCloudControl({ [fieldKey]: holdVal }, logMeta);
         });
-
+        const stopHold = (e) => {
+          if (e && ptrId !== null && e.pointerId !== ptrId) return;
+          ptrId = null;
+          if (!btn.classList.contains('is-held')) return;
+          btn.classList.remove('is-held');
+          sendCloudControl({ [fieldKey]: 0 });
+        };
         btn.addEventListener('pointerup', stopHold);
         btn.addEventListener('pointercancel', stopHold);
       }
 
-      bindHoldButton(dom.btnServoUp, 'arm_hold', 1, 'Lengan NAIK', 'servo', 'SERVO2');
-      bindHoldButton(dom.btnServoDown, 'arm_hold', -1, 'Lengan TURUN', 'servo', 'SERVO2');
-      bindHoldButton(dom.btnGripOpen, 'grip_hold', 1, 'Capit BUKA', 'capit', 'SERVO1');
-      bindHoldButton(dom.btnGripClose, 'grip_hold', -1, 'Capit TUTUP', 'capit', 'SERVO1');
+      bindHold(dom.btnServoUp, 'arm_hold', 1, 'Lengan NAIK', 'servo', 'SERVO2');
+      bindHold(dom.btnServoDown, 'arm_hold', -1, 'Lengan TURUN', 'servo', 'SERVO2');
+      bindHold(dom.btnGripOpen, 'grip_hold', 1, 'Capit BUKA', 'capit', 'SERVO1');
+      bindHold(dom.btnGripClose, 'grip_hold', -1, 'Capit TUTUP', 'capit', 'SERVO1');
 
-      // Meter Kekuatan Capit (10 Segmen)
+      // METER KEKUATAN CAPIT
       for (let i = 0; i < 10; i++) {
         const cell = document.createElement('div');
         cell.className = 'seg-cell';
@@ -1212,147 +685,194 @@
         const pct = state.gripForce;
         dom.gripForcePctText.textContent = `${pct}%`;
         const litCount = Math.round(pct / 10);
-        const cells = dom.segMeter.children;
-        for (let i = 0; i < cells.length; i++) {
-          cells[i].className = 'seg-cell';
-          if (i < litCount) {
-            if (pct <= 30) cells[i].classList.add('lit-low');
-            else if (pct <= 70) cells[i].classList.add('lit-mid');
-            else cells[i].classList.add('lit-high');
-          }
-        }
-        document.querySelectorAll('.force-preset').forEach((btn) => {
-          btn.classList.toggle('is-active', Number(btn.dataset.force) === pct);
+        Array.from(dom.segMeter.children).forEach((cell, i) => {
+          cell.className = 'seg-cell';
+          if (i < litCount) cell.classList.add(pct <= 30 ? 'lit-low' : (pct <= 70 ? 'lit-mid' : 'lit-high'));
         });
-      }
-
-      function syncJawBadge(isClosed) {
-        state.gripClosed = isClosed;
-        if (isClosed) {
-          dom.jawBadge.textContent = 'TERTUTUP';
-          dom.jawBadge.classList.add('is-closed');
-          dom.btnGripClose.classList.add('close-on');
-          dom.btnGripOpen.classList.remove('open-on');
-        } else {
-          dom.jawBadge.textContent = 'TERBUKA';
-          dom.jawBadge.classList.remove('is-closed');
-          dom.btnGripOpen.classList.add('open-on');
-          dom.btnGripClose.classList.remove('close-on');
-        }
+        document.querySelectorAll('.force-preset').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.force) === pct));
       }
 
       function setGripForce(pct) {
         const clamped = Math.max(0, Math.min(100, Math.round(pct)));
         state.gripForce = clamped;
         renderForceMeter();
-        syncJawBadge(clamped > 0);
-        addLog('capit', 'CAPIT', `Kekuatan capitan: ${clamped}%`);
-        sendControl({ grip_force: clamped, grip_hold: 0 });
+        const logMeta = broadcastLog('capit', 'CAPIT', `Kekuatan capitan: ${clamped}%`);
+        sendCloudControl({ grip_force: clamped }, logMeta);
       }
-
       dom.btnForceSub.addEventListener('click', () => setGripForce(state.gripForce - 10));
       dom.btnForceAdd.addEventListener('click', () => setGripForce(state.gripForce + 10));
-      document.querySelectorAll('.force-preset').forEach((btn) => {
-        btn.addEventListener('click', () => setGripForce(Number(btn.dataset.force)));
-      });
+      document.querySelectorAll('.force-preset').forEach((b) => b.addEventListener('click', () => setGripForce(Number(b.dataset.force))));
 
-      // Tombol Checkpoint MCC
+      // TOMBOL LAPOR CHECKPOINT MCC JURI
       document.querySelectorAll('.btn-mcc').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const ev = btn.dataset.mcc;
-          sendMccCheckpoint(ev, false);
+          const eventName = btn.dataset.mcc;
+          const logMeta = broadcastLog('hw', 'MCC JURI', `Mengirim checkpoint: ${eventName}`, true);
+          sendCloudControl({ mcc_event: eventName }, logMeta);
         });
       });
 
-      // Unduh Log CSV
+      // DOWNLOAD CSV
       dom.btnDownloadCsv.addEventListener('click', () => {
         const blob = new Blob([state.csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `datalog_NEXUS_${new Date().toISOString().slice(0, 10)}.csv`;
-        document.body.appendChild(a);
+        a.download = 'NEXUS_Telemetry_Log.csv';
         a.click();
-        document.body.removeChild(a);
         URL.revokeObjectURL(url);
       });
 
-      dom.btnClearLog.addEventListener('click', () => {
-        dom.logTerminal.innerHTML = '';
-        addLog('nexus', 'SYS', 'System Log dibersihkan.');
-      });
+      dom.btnClearLog.addEventListener('click', () => { dom.logTerminal.innerHTML = ''; });
 
-      // ========================================================================
-      // POLLING TELEMETRI DARI FIREBASE TIM + WATCHDOG OFFLINE 3.5 DETIK
-      // ========================================================================
-      function pollTelemetry() {
-        fetch(`${FIREBASE_TIM_URL}/telemetry.json`, { cache: 'no-store' })
-          .then((res) => (res.ok ? res.json() : null))
-          .then((data) => {
-            if (!data || typeof data.uptime !== 'number') return;
+      // CEK STATUS KONEKSI KE FIREBASE DOSEN (MCC TEAM 27)
+      function checkFirebaseDosenStatus() {
+        fetch(`${FIREBASE_MCC_URL}?t=${Date.now()}`, { cache: 'no-store' })
+          .then((res) => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then((mccData) => {
+            dom.chipFbDosen.className = 'hw-chip is-on fb-link-btn';
+            if (mccData && mccData.status) {
+              dom.valFbDosen.textContent = `AKTIF (${mccData.status})`;
+            } else {
+              dom.valFbDosen.textContent = 'TERHUBUNG';
+            }
+          })
+          .catch(() => {
+            dom.chipFbDosen.className = 'hw-chip is-off fb-link-btn';
+            dom.valFbDosen.textContent = 'GAGAL / OFF';
+          });
+      }
 
-            const now = Date.now();
-            if (state.lastEspUptime === null || data.uptime !== state.lastEspUptime) {
-              state.lastEspUptime = data.uptime;
-              state.lastTelemetryRecvAt = now;
+      // SINKRONISASI CONTROL & LOG ANTAR PERANGKAT (HP 1 <-> HP 2 <-> LAPTOP)
+      function syncSharedControl() {
+        fetch(`${FIREBASE_TIM_URL}/control.json?t=${Date.now()}`, { cache: 'no-store' })
+          .then((res) => res.json())
+          .then((ctrl) => {
+            if (!ctrl) return;
 
-              if (!state.isEspOnline) {
-                state.isEspOnline = true;
-                addLog('nexus', 'NEXUS', 'ESP32 terhubung! Telemetri robot aktif.');
+            // Sinkronkan slider kecepatan jika diubah dari HP lain
+            if (typeof ctrl.speed === 'number' && ctrl.speed !== state.pwmSpeed) {
+              setPwmSpeed(ctrl.speed, false);
+            }
+
+            // Sinkronkan status arah navigasi di badge kiri
+            if (typeof ctrl.dir === 'string') {
+              if (ctrl.dir === 'STOP') {
+                dom.navStateBadge.textContent = 'STOP';
+                dom.navStateBadge.style.color = 'var(--emerald)';
+              } else {
+                dom.navStateBadge.textContent = `${ctrl.dir} @ ${state.pwmSpeed}`;
+                dom.navStateBadge.style.color = 'var(--cyan)';
               }
             }
 
-            if (now - state.lastTelemetryRecvAt > OFFLINE_TIMEOUT_MS) {
-              setOfflineVisuals(true);
+            // Tampilkan baris System Log baru yang ditekan dari HP / Laptop lain
+            if (ctrl.log_id && ctrl.log_id !== state.lastSeenLogId) {
+              if (state.lastSeenLogId === null) {
+                state.lastSeenLogId = ctrl.log_id;
+              } else {
+                state.lastSeenLogId = ctrl.log_id;
+                renderLogLine(
+                  ctrl.log_cls || 'gerak',
+                  ctrl.log_tag || 'SYNC',
+                  ctrl.log_msg || '',
+                  Boolean(ctrl.log_alert),
+                  ctrl.log_ts || null
+                );
+              }
+            }
+          })
+          .catch(() => {});
+      }
+
+      // POLLING TELEMETRI + DETEKSI HEARTBEAT UPTIME ESP32 & KOMPONEN LEPAS
+      function syncTelemetry() {
+        fetch(`${FIREBASE_TIM_URL}/telemetry.json?t=${Date.now()}`, { cache: 'no-store' })
+          .then((res) => res.json())
+          .then((data) => {
+            if (!data || typeof data.uptime === 'undefined' || data.online === false) {
+              setConnectionState('OFFLINE');
               return;
             }
 
-            // Update status ONLINE
-            dom.connDot.classList.add('online');
-            dom.connStatusText.textContent = 'NEXUS ONLINE';
-            dom.connStatusText.style.color = 'var(--emerald)';
+            const marker = data.last_seen_ms !== undefined ? data.last_seen_ms : data.uptime;
 
-            setChipState(dom.chipWifi, dom.valWifi, 'is-on', data.ip ? `ON (${data.ip})` : 'ON');
-            if (typeof data.rssi === 'number') {
-              setChipState(dom.chipRssi, dom.valRssi, data.rssi > -85 ? 'is-on' : 'is-wait', `${data.rssi} dBm`);
+            if (state.lastEspUptime === null) {
+              state.lastEspUptime = marker;
+              state.lastHeartbeatTime = Date.now();
+              setConnectionState('LIVE');
+            } else if (marker !== state.lastEspUptime) {
+              state.lastEspUptime = marker;
+              state.lastHeartbeatTime = Date.now();
+              setConnectionState('LIVE');
+            } else if (Date.now() - state.lastHeartbeatTime > HEARTBEAT_TIMEOUT_MS) {
+              setConnectionState('OFFLINE');
             }
 
-            const isHot = Boolean(data.hot_spot) || (typeof data.obj === 'number' && data.obj >= 45.0);
-            setChipState(dom.chipMlx, dom.valMlx, data.mlx_ok ? 'is-on' : 'is-off', data.mlx_ok ? (isHot ? 'PANAS' : 'ON') : 'OFF');
-            setChipState(dom.chipRtc, dom.valRtc, data.rtc_ok ? 'is-on' : 'is-off', data.rtc_ok ? 'ON' : 'OFF');
-            setChipState(dom.chipSd, dom.valSd, data.sd_ok ? 'is-on' : 'is-off', data.sd_ok ? 'REC' : 'OFF');
+            if (state.connState !== 'LIVE') return;
 
-            if (typeof data.amb === 'number' && typeof data.obj === 'number') {
+            dom.valWifi.textContent = data.ip || 'ONLINE';
+            dom.chipRssi.className = 'hw-chip is-on';
+            dom.valRssi.textContent = `${data.rssi ?? '--'} dBm`;
+
+            const mlxOk = Boolean(data.mlx_ok);
+            const rtcOk = Boolean(data.rtc_ok);
+            const sdOk = Boolean(data.sd_ok);
+
+            dom.valMlx.textContent = mlxOk ? 'ON' : 'OFF';
+            dom.chipMlx.className = mlxOk ? 'hw-chip is-on' : 'hw-chip is-off';
+            if (state.prevMlxOk !== null && state.prevMlxOk !== mlxOk) {
+              renderLogLine(mlxOk ? 'hw' : 'baterai', 'MLX90614', mlxOk ? 'Sensor MLX90614 terpasang (ON).' : 'Sensor MLX90614 dilepas (OFF)!', !mlxOk);
+            }
+            state.prevMlxOk = mlxOk;
+
+            dom.valRtc.textContent = rtcOk ? 'ON' : 'OFF';
+            dom.chipRtc.className = rtcOk ? 'hw-chip is-on' : 'hw-chip is-off';
+            if (state.prevRtcOk !== null && state.prevRtcOk !== rtcOk) {
+              renderLogLine(rtcOk ? 'hw' : 'baterai', 'RTC', rtcOk ? 'RTC DS3231 terpasang (ON).' : 'RTC DS3231 dilepas (OFF)!', !rtcOk);
+            }
+            state.prevRtcOk = rtcOk;
+
+            dom.valSd.textContent = sdOk ? 'REC' : 'OFF';
+            dom.chipSd.className = sdOk ? 'hw-chip is-on' : 'hw-chip is-off';
+            if (state.prevSdOk !== null && state.prevSdOk !== sdOk) {
+              renderLogLine(sdOk ? 'hw' : 'baterai', 'SD', sdOk ? 'MicroSD siap merekam (REC).' : 'MicroSD dilepas / tidak terbaca (OFF)!', !sdOk);
+            }
+            state.prevSdOk = sdOk;
+
+            if (mlxOk && typeof data.amb === 'number') {
               dom.ambTempVal.textContent = `${data.amb.toFixed(1)}°C`;
+            } else {
+              dom.ambTempVal.textContent = 'ERR';
+            }
+
+            if (mlxOk && typeof data.obj === 'number') {
               dom.objTempVal.textContent = `${data.obj.toFixed(1)}°C`;
+              const isHot = Boolean(data.hot_spot) || data.obj >= 45.0;
               dom.objTempVal.classList.toggle('is-hot', isHot);
               dom.hyperIsland.classList.toggle('hot-alert', isHot);
-
-              if (isHot && !state.prevHotSpot) {
-                addLog('mcc', 'HOTSPOT', `Titik panas terdeteksi (${data.obj.toFixed(1)}°C >= 45°C)!`, true);
-                sendMccCheckpoint('HOTSPOT_DETECTED', true);
-              }
+              if (isHot && !state.prevHotSpot) renderLogLine('baterai', 'HOTSPOT', `Titik panas terdeteksi (${data.obj.toFixed(1)}°C)!`, true);
               state.prevHotSpot = isHot;
+            } else {
+              dom.objTempVal.textContent = 'ERR';
+              dom.objTempVal.classList.remove('is-hot');
+              dom.hyperIsland.classList.remove('hot-alert');
             }
 
-            if (typeof data.rtc === 'string' && data.rtc.includes(' ')) {
-              const parts = data.rtc.split(' ');
-              dom.rtcDateVal.textContent = parts[0];
-              dom.rtcClockVal.textContent = parts[1];
-
-              state.csvRows.push(
-                `${data.rtc},${data.amb ?? ''},${data.obj ?? ''},${data.bat_v ?? ''},${data.bat_pct ?? ''},${data.rssi ?? ''}`
-              );
-              dom.csvCountVal.textContent = state.csvRows.length - 1;
+            if (rtcOk && typeof data.rtc === 'string' && data.rtc.includes(' ')) {
+              const [tgl, jam] = data.rtc.split(' ');
+              dom.rtcDateVal.textContent = tgl;
+              dom.rtcClockVal.textContent = jam;
+            } else if (!rtcOk) {
+              dom.rtcClockVal.textContent = 'RTC OFF';
             }
 
             if (typeof data.bat_pct === 'number' && typeof data.bat_v === 'number') {
-              const pct = Math.max(0, Math.min(100, Math.round(data.bat_pct)));
-              const color = pct < 20 ? 'var(--crimson)' : pct <= 45 ? 'var(--amber)' : 'var(--emerald)';
-              dom.batFillBar.style.width = `${pct}%`;
-              dom.batFillBar.style.background = color;
-              dom.batReadout.style.color = color;
-              dom.batReadout.textContent = `${pct}% (${data.bat_v.toFixed(1)}V)`;
+              dom.batFillBar.style.width = `${data.bat_pct}%`;
+              dom.batReadout.textContent = `${data.bat_pct}% (${data.bat_v.toFixed(1)}V)`;
             }
 
             if (typeof data.arm_angle === 'number') {
@@ -1360,41 +880,45 @@
               dom.servoFillBar.style.width = `${(data.arm_angle / 180) * 100}%`;
             }
 
-            if (typeof data.grip_state === 'string') {
-              syncJawBadge(data.grip_state === 'CLOSE');
+            if (typeof data.grip_force === 'number') {
+              state.gripForce = data.grip_force;
+              renderForceMeter();
+              const isClosed = data.grip_state === 'CLOSE';
+              dom.jawBadge.textContent = isClosed ? 'TERTUTUP' : 'TERBUKA';
+              dom.jawBadge.classList.toggle('is-closed', isClosed);
             }
+
+            state.csvRows.push(`${data.rtc || ''},${data.amb || 0},${data.obj || 0},${data.bat_v || 0},${data.bat_pct || 0}`);
+            dom.csvCountVal.textContent = state.csvRows.length - 1;
           })
           .catch(() => {
-            if (Date.now() - state.lastTelemetryRecvAt > OFFLINE_TIMEOUT_MS) {
-              setOfflineVisuals(true);
-            }
+            setConnectionState('OFFLINE');
           });
       }
-
-      // Cek watchdog offline setiap 1 detik
-      setInterval(() => {
-        if (state.isEspOnline && Date.now() - state.lastTelemetryRecvAt > OFFLINE_TIMEOUT_MS) {
-          setOfflineVisuals(true);
-        }
-      }, 1000);
 
       function evaluateOrientation() {
         const isPortrait = window.innerHeight > window.innerWidth;
         dom.portraitGuard.classList.toggle('show', isPortrait && !state.portraitBypassed);
       }
 
-      dom.btnBypassPortrait.addEventListener('click', () => {
-        state.portraitBypassed = true;
-        evaluateOrientation();
-      });
-
+      dom.btnBypassPortrait.addEventListener('click', () => { state.portraitBypassed = true; evaluateOrientation(); });
       window.addEventListener('resize', evaluateOrientation);
       window.addEventListener('DOMContentLoaded', () => {
+        applyZoom(state.zoomScale);
         evaluateOrientation();
         renderForceMeter();
-        syncJawBadge(false);
-        addLog('nexus', 'NEXUS', 'Dashboard siap. Menunggu telemetri ESP32 dari Firebase...');
-        setInterval(pollTelemetry, 650);
+        renderLogLine('hw', 'NEXUS', 'Dashboard Cloud Team NEXUS aktif. Memeriksa koneksi ESP32 & Firebase...');
+        checkFirebaseDosenStatus();
+        syncTelemetry();
+        syncSharedControl();
+        setInterval(() => {
+          syncTelemetry();
+          syncSharedControl();
+          if (state.connState === 'LIVE' && Date.now() - state.lastHeartbeatTime > HEARTBEAT_TIMEOUT_MS) {
+            setConnectionState('OFFLINE');
+          }
+        }, 500);
+        setInterval(checkFirebaseDosenStatus, 3000);
       });
     })();
   </script>
