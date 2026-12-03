@@ -339,7 +339,6 @@
       margin-top: 1.5px;
     }
 
-    /* Indikator sudut mini di tengah cincin R-Pad */
     .ps-center-angle {
       display: flex;
       flex-direction: column;
@@ -351,7 +350,6 @@
       pointer-events: none;
     }
 
-    /* Warna khas PlayStation */
     .ps-btn-triangle { border-color: rgba(52, 211, 153, 0.55); }
     .ps-btn-triangle .ps-sym { color: var(--ps-triangle); }
     .ps-btn-triangle:active, .ps-btn-triangle.is-held {
@@ -633,13 +631,12 @@
     (function () {
       'use strict';
 
-      // KONFIGURASI BROKER EMQX (WSS / WebSocket Secure untuk GitHub Pages HTTPS)
+      // KONFIGURASI BROKER EMQX (TERKUNCI SANDI 12080517)
       const EMQX_BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
-      const TOPIC_CONTROL   = 'nexus/team27/control';
-      const TOPIC_TELEMETRY = 'nexus/team27/telemetry';
-      const TOPIC_STATUS    = 'nexus/team27/status';
+      const TOPIC_CONTROL   = 'nexus/nx27_12080517/control';
+      const TOPIC_TELEMETRY = 'nexus/nx27_12080517/telemetry';
+      const TOPIC_STATUS    = 'nexus/nx27_12080517/status';
 
-      // ID unik untuk membedakan perangkat ini dengan HP/Laptop lain
       const DEVICE_ID = 'web_nexus_' + Math.random().toString(36).substring(2, 8);
       let mqttClient = null;
 
@@ -657,7 +654,7 @@
         portraitBypassed: false,
         lastEspUptime: null,
         lastHeartbeatTime: 0,
-        connState: 'INIT', // 'INIT' | 'LIVE' | 'OFFLINE'
+        connState: 'INIT',
         lastSeenLogId: null,
         zoomScale: Number(localStorage.getItem('nexus_cockpit_zoom')) || 1.0
       };
@@ -710,7 +707,6 @@
         btnForceAdd: document.getElementById('btnForceAdd')
       };
 
-      // Pengaturan Zoom Tampilan
       function applyZoom(val) {
         const clamped = Math.min(1.25, Math.max(0.75, Number(val.toFixed(2))));
         state.zoomScale = clamped;
@@ -725,7 +721,6 @@
       dom.btnZoomIn.addEventListener('click', () => applyZoom(state.zoomScale + 0.05));
       dom.btnZoomReset.addEventListener('click', () => applyZoom(1.0));
 
-      // Cetak baris log ke layar lokal
       function renderLogLine(tagClass, tagText, message, isAlert = false, customTs = null) {
         const ts = customTs || new Date().toTimeString().split(' ')[0];
         const row = document.createElement('div');
@@ -736,7 +731,6 @@
         dom.logTerminal.scrollTop = dom.logTerminal.scrollHeight;
       }
 
-      // Cetak log sekaligus siarkan lewat MQTT agar muncul di HP lain & Laptop
       function broadcastLog(tagClass, tagText, message, isAlert = false) {
         const ts = new Date().toTimeString().split(' ')[0];
         const logId = `${Date.now()}_${DEVICE_ID}`;
@@ -753,7 +747,6 @@
         };
       }
 
-      // Mengubah tampilan status NEXUS LIVE vs NEXUS OFFLINE
       function setConnectionState(newState) {
         if (state.connState === newState) return;
         state.connState = newState;
@@ -795,7 +788,6 @@
         }
       }
 
-      // Kirim perintah kontrol real-time ke Broker EMQX
       function sendMqttControl(payloadObj, logMeta = null) {
         dom.hyperIsland.classList.add('tx-flash');
         setTimeout(() => dom.hyperIsland.classList.remove('tx-flash'), 100);
@@ -866,7 +858,7 @@
       dom.btnSpeedPlus.addEventListener('click', () => setPwmSpeed(state.pwmSpeed + 15, true));
       document.querySelectorAll('.speed-preset').forEach((b) => b.addEventListener('click', () => setPwmSpeed(Number(b.dataset.speed), true)));
 
-      // KONTROL SERVO LENGAN & CAPIT (MENDUKUNG TEKAN SINGKAT PERLAHAN MAUPUN TAHAN)
+      // KONTROL SERVO LENGAN & CAPIT (TEKAN PERLAHAN / TAHAN)
       function bindHold(btn, fieldKey, holdVal, label, tagClass, tagName) {
         let ptrId = null;
         let downTime = 0;
@@ -892,7 +884,6 @@
           if (!btn.classList.contains('is-held')) return;
           btn.classList.remove('is-held');
 
-          // Jika ditekan singkat (tap perlahan), beri jeda 120ms agar servo bergeser halus sebelum berhenti
           const elapsed = Date.now() - downTime;
           if (elapsed < 120) {
             minStepTimer = setTimeout(() => {
@@ -1010,7 +1001,6 @@
         dom.chipRssi.className = 'hw-chip is-on';
         dom.valRssi.textContent = `${data.rssi ?? '--'} dBm`;
 
-        // Status Firebase Dosen (MCC)
         const mccOk = Boolean(data.mcc_ok);
         const mccStatus = data.mcc_status || 'STANDBY';
         if (mccOk) {
@@ -1113,7 +1103,7 @@
         mqttClient.on('connect', () => {
           dom.chipEmqx.className = 'hw-chip is-on';
           dom.valEmqx.textContent = 'CONNECTED';
-          renderLogLine('hw', 'EMQX', 'Terhubung ke Broker EMQX! Subscribe topik Team NEXUS...');
+          renderLogLine('hw', 'EMQX', 'Terhubung ke Broker EMQX! Jalur terenkripsi sandi tim.');
 
           mqttClient.subscribe([TOPIC_TELEMETRY, TOPIC_CONTROL, TOPIC_STATUS], (err) => {
             if (!err) {
@@ -1170,7 +1160,6 @@
         renderForceMeter();
         initMqtt();
 
-        // Watchdog deteksi jika ESP32 tiba-tiba mati tanpa sempat kirim LWT
         setInterval(() => {
           if (state.connState === 'LIVE' && Date.now() - state.lastHeartbeatTime > HEARTBEAT_TIMEOUT_MS) {
             setConnectionState('OFFLINE');
