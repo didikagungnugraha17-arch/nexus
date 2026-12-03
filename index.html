@@ -9,7 +9,7 @@
   <style>
     :root {
       --bg-void: #050811;
-      --bg-sub: rgba(6, 10, 19, 0.90);
+      --bg-sub: rgba(6, 10, 19, 0.92);
       --bg-island: rgba(4, 7, 15, 0.96);
       --cyan: #00f0ff;
       --cyan-dim: rgba(0, 240, 255, 0.14);
@@ -151,8 +151,8 @@
       height: 100%;
       display: none;
       flex-direction: column;
-      padding: 3px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
-      gap: 4px;
+      padding: 4px max(8px, env(safe-area-inset-right)) 5px max(8px, env(safe-area-inset-left));
+      gap: 5px;
       transform-origin: top center;
       transition: transform 0.12s ease, width 0.12s ease, height 0.12s ease;
       margin: 0 auto;
@@ -161,13 +161,28 @@
 
     .mono { font-family: var(--font-mono); font-weight: 800; font-variant-numeric: tabular-nums; }
 
-    /* ================= HEADER & HYPER ISLAND ================= */
-    .top-header { display: flex; flex-direction: column; align-items: center; gap: 2.5px; flex-shrink: 0; width: 100%; }
+    /* ================= HEADER & CENTERED TELEMETRY STRIP ================= */
+    .top-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      flex-shrink: 0;
+      width: 100%;
+    }
 
     .hyper-island {
-      background: var(--bg-island); border: 1px solid var(--cyan-border); border-radius: 999px;
-      padding: 2.5px 10px; display: flex; align-items: center; justify-content: center; gap: 7px;
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.8), 0 0 18px rgba(0, 240, 255, 0.14); max-width: 100%;
+      background: var(--bg-island);
+      border: 1px solid var(--cyan-border);
+      border-radius: 999px;
+      padding: 2.5px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75), 0 0 14px rgba(0, 240, 255, 0.12);
+      max-width: 100%;
     }
     .hyper-island.tx-flash { border-color: #ffffff; box-shadow: 0 0 20px rgba(0, 240, 255, 0.45); }
     .hyper-island.hot-alert { border-color: var(--crimson); box-shadow: 0 0 20px rgba(239, 68, 68, 0.55); }
@@ -189,10 +204,24 @@
     .bat-shell { width: 18px; height: 9px; border: 1.5px solid #94a3b8; border-radius: 3px; padding: 1px; display: flex; align-items: center; }
     .bat-fill { height: 100%; width: 85%; background: var(--emerald); border-radius: 1px; }
 
-    .hw-strip { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 3.5px; width: 100%; }
+    /* Blok info status/perangkat dirapikan & ditengahkan agar ringkas */
+    .hw-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: rgba(6, 10, 20, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
     .hw-chip {
       display: inline-flex; align-items: center; gap: 3px; padding: 1.5px 6px; border-radius: 6px;
-      background: rgba(13, 21, 38, 0.9); border: 1px solid var(--border-subtle); font-size: 8.8px; font-weight: 800; color: var(--text-sub);
+      background: rgba(13, 21, 38, 0.92); border: 1px solid var(--border-subtle); font-size: 8.5px; font-weight: 800; color: var(--text-sub);
     }
     .hw-chip.is-on { border-color: var(--emerald-border); background: rgba(16, 185, 129, 0.10); color: #e2e8f0; }
     .hw-chip.is-on .hw-val { color: var(--emerald); }
@@ -205,161 +234,161 @@
     .btn-csv {
       display: inline-flex; align-items: center; gap: 3px; padding: 1.5px 7px; border-radius: 6px;
       background: var(--emerald-dim); border: 1px solid var(--emerald-border); color: #6ee7b7;
-      font-family: var(--font-mono); font-size: 8.8px; font-weight: 800; cursor: pointer;
+      font-family: var(--font-mono); font-size: 8.5px; font-weight: 800; cursor: pointer;
     }
     .zoom-controls { display: inline-flex; align-items: center; gap: 2.5px; }
     .btn-zoom {
       padding: 1.5px 5.5px; border-radius: 6px; background: rgba(13, 21, 38, 0.92);
       border: 1px solid var(--cyan-border); color: var(--cyan);
-      font-family: var(--font-mono); font-size: 8.8px; font-weight: 800; cursor: pointer;
+      font-family: var(--font-mono); font-size: 8.5px; font-weight: 800; cursor: pointer;
     }
 
-    /* ================= BODI STIK PLAYSTATION (2 PANEL BESAR: KIRI GERAK, KANAN SERVO) ================= */
+    /* ================= BODI STIK PLAYSTATION (KONTROL GERAK & SERVO BESAR DI TENGAH) ================= */
     .ps-controller-body {
       flex: 1;
       min-height: 0;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 12px;
       width: 100%;
-      padding: 0 2px;
+      padding: 2px 4px;
     }
 
     .ps-grip-left {
-      background: linear-gradient(155deg, rgba(18, 28, 50, 0.95) 0%, rgba(9, 14, 27, 0.98) 100%);
-      border: 1.5px solid rgba(0, 240, 255, 0.36);
-      border-radius: 30px 20px 36px 24px;
-      padding: 6px 10px;
+      background: linear-gradient(155deg, rgba(18, 28, 50, 0.96) 0%, rgba(9, 14, 27, 0.99) 100%);
+      border: 1.5px solid rgba(0, 240, 255, 0.42);
+      border-radius: 34px 22px 42px 28px;
+      padding: 7px 11px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 3px;
+      gap: 4px;
       min-height: 0;
-      box-shadow: inset 0 1px 16px rgba(0, 240, 255, 0.10), 0 10px 28px rgba(0, 0, 0, 0.65);
+      box-shadow: inset 0 1px 16px rgba(0, 240, 255, 0.12), 0 10px 28px rgba(0, 0, 0, 0.68);
     }
 
     .ps-grip-right {
-      background: linear-gradient(205deg, rgba(18, 28, 50, 0.95) 0%, rgba(9, 14, 27, 0.98) 100%);
-      border: 1.5px solid rgba(168, 85, 247, 0.40);
-      border-radius: 20px 30px 24px 36px;
-      padding: 6px 10px;
+      background: linear-gradient(205deg, rgba(18, 28, 50, 0.96) 0%, rgba(9, 14, 27, 0.99) 100%);
+      border: 1.5px solid rgba(168, 85, 247, 0.45);
+      border-radius: 22px 34px 28px 42px;
+      padding: 7px 11px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 3px;
+      gap: 4px;
       min-height: 0;
-      box-shadow: inset 0 1px 16px rgba(168, 85, 247, 0.10), 0 10px 28px rgba(0, 0, 0, 0.65);
+      box-shadow: inset 0 1px 16px rgba(168, 85, 247, 0.12), 0 10px 28px rgba(0, 0, 0, 0.68);
     }
 
     .card-head {
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 4px 3px 4px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
     }
-    .card-title { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cyan); display: flex; align-items: center; gap: 5px; }
-    .pip { width: 5.5px; height: 5.5px; border-radius: 1.5px; background: var(--cyan); }
+    .card-title { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cyan); display: flex; align-items: center; gap: 5px; }
+    .pip { width: 6px; height: 6px; border-radius: 1.5px; background: var(--cyan); }
 
-    /* ================= D-PAD GERAK UKURAN HP AMAN ================= */
+    /* ================= D-PAD GERAK LEBIH BESAR & NYAMAN ================= */
     .dpad-stage {
       flex: 1;
       min-height: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 1px 0;
+      padding: 2px 0;
       overflow: hidden;
     }
 
     .ps-dpad-ring {
-      width: clamp(96px, 27dvh, 185px);
-      height: clamp(96px, 27dvh, 185px);
+      width: clamp(132px, 43dvh, 245px);
+      height: clamp(132px, 43dvh, 245px);
       aspect-ratio: 1 / 1;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(22, 34, 60, 0.94) 0%, rgba(7, 11, 22, 0.98) 74%);
-      border: 1.5px solid rgba(0, 240, 255, 0.28);
-      box-shadow: inset 0 3px 14px rgba(0, 0, 0, 0.85), 0 0 18px rgba(0, 240, 255, 0.10);
-      display: flex; align-items: center; justify-content: center; padding: 6px;
+      background: radial-gradient(circle, rgba(22, 34, 60, 0.95) 0%, rgba(7, 11, 22, 0.99) 74%);
+      border: 1.5px solid rgba(0, 240, 255, 0.34);
+      box-shadow: inset 0 3px 16px rgba(0, 0, 0, 0.85), 0 0 20px rgba(0, 240, 255, 0.13);
+      display: flex; align-items: center; justify-content: center; padding: 7px;
     }
 
     .dpad-grid {
       display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
-      gap: 4px; width: 100%; height: 100%; touch-action: none;
+      gap: 5px; width: 100%; height: 100%; touch-action: none;
     }
 
     .btn-dir {
-      background: linear-gradient(180deg, #1e2d4a 0%, #0e1627 100%);
-      border: 1.5px solid rgba(0, 240, 255, 0.38); color: var(--text-main);
-      font-size: 8.8px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 1px; cursor: pointer; touch-action: none; min-width: 0; min-height: 0;
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      background: linear-gradient(180deg, #213252 0%, #0e1627 100%);
+      border: 1.5px solid rgba(0, 240, 255, 0.44); color: var(--text-main);
+      font-size: 9.5px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 1.5px; cursor: pointer; touch-action: none; min-width: 0; min-height: 0;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.16);
       transition: transform 0.06s ease, background 0.08s ease;
     }
-    .btn-dir[data-dir="ATAS"]  { border-radius: 9px 9px 4px 4px; }
-    .btn-dir[data-dir="BAWAH"] { border-radius: 4px 4px 9px 9px; }
-    .btn-dir[data-dir="KIRI"]  { border-radius: 9px 4px 4px 9px; }
-    .btn-dir[data-dir="KANAN"] { border-radius: 4px 9px 9px 4px; }
-    .btn-dir svg { width: 13px; height: 13px; stroke-width: 2.8; }
-    .btn-dir.active, .btn-dir:active { background: var(--cyan); border-color: #ffffff; color: #031018; transform: scale(0.95); box-shadow: 0 0 14px var(--cyan); }
+    .btn-dir[data-dir="ATAS"]  { border-radius: 11px 11px 5px 5px; }
+    .btn-dir[data-dir="BAWAH"] { border-radius: 5px 5px 11px 11px; }
+    .btn-dir[data-dir="KIRI"]  { border-radius: 11px 5px 5px 11px; }
+    .btn-dir[data-dir="KANAN"] { border-radius: 5px 11px 11px 5px; }
+    .btn-dir svg { width: 16px; height: 16px; stroke-width: 2.9; }
+    .btn-dir.active, .btn-dir:active { background: var(--cyan); border-color: #ffffff; color: #031018; transform: scale(0.95); box-shadow: 0 0 16px var(--cyan); }
 
-    .btn-stop { background: radial-gradient(circle, rgba(239, 68, 68, 0.45) 0%, rgba(127, 29, 29, 0.88) 100%); border-color: var(--crimson-border); color: #fecaca; border-radius: 50%; }
-    .btn-stop.active, .btn-stop:active { background: var(--crimson); color: #ffffff; box-shadow: 0 0 14px var(--crimson); }
+    .btn-stop { background: radial-gradient(circle, rgba(239, 68, 68, 0.52) 0%, rgba(127, 29, 29, 0.90) 100%); border-color: var(--crimson-border); color: #fecaca; border-radius: 50%; }
+    .btn-stop.active, .btn-stop:active { background: var(--crimson); color: #ffffff; box-shadow: 0 0 16px var(--crimson); }
 
-    /* ================= TOMBOL SERVO PS UKURAN HP AMAN ================= */
+    /* ================= TOMBOL SERVO PS LEBIH BESAR & PAS ================= */
     .rpad-center-stage {
       flex: 1;
       min-height: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 1px 0;
+      padding: 2px 0;
       overflow: hidden;
     }
 
     .ps-diamond-ring {
-      width: clamp(96px, 27dvh, 185px);
-      height: clamp(96px, 27dvh, 185px);
+      width: clamp(132px, 43dvh, 245px);
+      height: clamp(132px, 43dvh, 245px);
       aspect-ratio: 1 / 1;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(24, 32, 56, 0.96) 0%, rgba(8, 12, 23, 0.98) 74%);
-      border: 1.5px solid rgba(168, 85, 247, 0.34);
-      box-shadow: inset 0 3px 14px rgba(0, 0, 0, 0.85), 0 0 18px rgba(168, 85, 247, 0.12);
+      background: radial-gradient(circle, rgba(24, 32, 56, 0.97) 0%, rgba(8, 12, 23, 0.99) 74%);
+      border: 1.5px solid rgba(168, 85, 247, 0.40);
+      box-shadow: inset 0 3px 16px rgba(0, 0, 0, 0.85), 0 0 20px rgba(168, 85, 247, 0.14);
       display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
-      padding: 6px; gap: 4px;
+      padding: 7px; gap: 5px;
     }
 
     .ps-face-btn {
-      border-radius: 50%; background: linear-gradient(180deg, #212b46 0%, #101626 100%);
-      border: 1.5px solid rgba(255, 255, 255, 0.26); display: flex; flex-direction: column; align-items: center; justify-content: center;
-      cursor: pointer; touch-action: none; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+      border-radius: 50%; background: linear-gradient(180deg, #243050 0%, #101626 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.28); display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: none; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.16);
       transition: transform 0.06s ease, box-shadow 0.08s ease, background 0.08s ease; padding: 0;
       min-width: 0; min-height: 0;
     }
-    .ps-face-btn .ps-sym { font-size: 13.5px; font-weight: 900; line-height: 1; }
-    .ps-face-btn .ps-lbl { font-size: 7px; font-weight: 800; letter-spacing: 0.02em; color: var(--text-sub); margin-top: 1px; }
+    .ps-face-btn .ps-sym { font-size: 16px; font-weight: 900; line-height: 1; }
+    .ps-face-btn .ps-lbl { font-size: 7.5px; font-weight: 900; letter-spacing: 0.02em; color: var(--text-sub); margin-top: 1.5px; }
 
     .ps-center-angle {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      border-radius: 50%; background: rgba(5, 8, 17, 0.92); border: 1px solid rgba(0, 240, 255, 0.28);
+      border-radius: 50%; background: rgba(5, 8, 17, 0.93); border: 1px solid rgba(0, 240, 255, 0.32);
       pointer-events: none; min-width: 0; min-height: 0;
     }
 
-    .ps-btn-triangle { border-color: rgba(52, 211, 153, 0.55); }
+    .ps-btn-triangle { border-color: rgba(52, 211, 153, 0.62); }
     .ps-btn-triangle .ps-sym { color: var(--ps-triangle); }
-    .ps-btn-triangle:active, .ps-btn-triangle.is-held { background: var(--ps-triangle); color: #04130d; box-shadow: 0 0 14px var(--ps-triangle); transform: scale(0.94); }
+    .ps-btn-triangle:active, .ps-btn-triangle.is-held { background: var(--ps-triangle); color: #04130d; box-shadow: 0 0 16px var(--ps-triangle); transform: scale(0.94); }
     .ps-btn-triangle:active .ps-sym, .ps-btn-triangle.is-held .ps-sym, .ps-btn-triangle:active .ps-lbl, .ps-btn-triangle.is-held .ps-lbl { color: #04130d; }
 
-    .ps-btn-cross { border-color: rgba(96, 165, 250, 0.55); }
+    .ps-btn-cross { border-color: rgba(96, 165, 250, 0.62); }
     .ps-btn-cross .ps-sym { color: var(--ps-cross); }
-    .ps-btn-cross:active, .ps-btn-cross.is-held { background: var(--ps-cross); color: #051124; box-shadow: 0 0 14px var(--ps-cross); transform: scale(0.94); }
+    .ps-btn-cross:active, .ps-btn-cross.is-held { background: var(--ps-cross); color: #051124; box-shadow: 0 0 16px var(--ps-cross); transform: scale(0.94); }
     .ps-btn-cross:active .ps-sym, .ps-btn-cross.is-held .ps-sym, .ps-btn-cross:active .ps-lbl, .ps-btn-cross.is-held .ps-lbl { color: #051124; }
 
-    .ps-btn-square { border-color: rgba(244, 114, 182, 0.55); }
+    .ps-btn-square { border-color: rgba(244, 114, 182, 0.62); }
     .ps-btn-square .ps-sym { color: var(--ps-square); }
-    .ps-btn-square:active, .ps-btn-square.is-held { background: var(--ps-square); color: #240515; box-shadow: 0 0 14px var(--ps-square); transform: scale(0.94); }
+    .ps-btn-square:active, .ps-btn-square.is-held { background: var(--ps-square); color: #240515; box-shadow: 0 0 16px var(--ps-square); transform: scale(0.94); }
     .ps-btn-square:active .ps-sym, .ps-btn-square.is-held .ps-sym, .ps-btn-square:active .ps-lbl, .ps-btn-square.is-held .ps-lbl { color: #240515; }
 
-    .ps-btn-circle { border-color: rgba(248, 113, 113, 0.55); }
+    .ps-btn-circle { border-color: rgba(248, 113, 113, 0.62); }
     .ps-btn-circle .ps-sym { color: var(--ps-circle); }
-    .ps-btn-circle:active, .ps-btn-circle.is-held { background: var(--ps-circle); color: #260606; box-shadow: 0 0 14px var(--ps-circle); transform: scale(0.94); }
+    .ps-btn-circle:active, .ps-btn-circle.is-held { background: var(--ps-circle); color: #260606; box-shadow: 0 0 16px var(--ps-circle); transform: scale(0.94); }
     .ps-btn-circle:active .ps-sym, .ps-btn-circle.is-held .ps-sym, .ps-btn-circle:active .ps-lbl, .ps-btn-circle.is-held .ps-lbl { color: #260606; }
 
     /* ================= KOMPONEN BAWAH ================= */
@@ -369,7 +398,7 @@
     .sub-label { font-size: 8px; font-weight: 800; letter-spacing: 0.04em; color: var(--text-sub); text-transform: uppercase; }
 
     .pwm-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 999px; background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--amber), var(--crimson)); outline: none; }
-    .pwm-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; background: #ffffff; border: 2px solid var(--cyan); }
+    .pwm-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #ffffff; border: 2px solid var(--cyan); }
 
     .speed-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2.5px; }
     .mini-btn { background: rgba(24, 35, 58, 0.94); border: 1px solid rgba(148, 163, 184, 0.24); border-radius: 5px; color: var(--text-main); font-family: var(--font-mono); font-size: 8.5px; font-weight: 800; padding: 2.5px 0; text-align: center; cursor: pointer; }
@@ -559,7 +588,7 @@
             </button>
             <div class="ps-center-angle">
               <span class="lbl-micro" style="font-size: 6.5px;">ARM</span>
-              <span id="servoAngleText" class="mono" style="font-size: 10px; color: var(--cyan);">90°</span>
+              <span id="servoAngleText" class="mono" style="font-size: 10.5px; color: var(--cyan);">90°</span>
             </div>
             <button type="button" id="btnGripClose" class="ps-face-btn ps-btn-circle" title="Tekan perlahan / tahan untuk TUTUP CAPIT">
               <span class="ps-sym">○</span>
@@ -620,7 +649,7 @@
       let isAuthenticated = false;
 
       const savedZoom = localStorage.getItem('nexus_cockpit_zoom');
-      const defaultZoom = savedZoom !== null ? Number(savedZoom) : (window.innerWidth <= 900 ? 0.85 : 1.0);
+      const defaultZoom = savedZoom !== null ? Number(savedZoom) : (window.innerWidth <= 900 ? 0.92 : 1.0);
 
       const state = {
         pwmSpeed: 180,
