@@ -4,16 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#050811" />
-  <title>MECH-OS // TEAM NEXUS</title>
+  <title>MECH-OS // TEAM NEXUS (PS Controller Edition)</title>
+  <!-- Library MQTT.js untuk koneksi WebSocket ke Broker EMQX -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
       --bg-void: #050811;
-      --bg-card: rgba(13, 21, 38, 0.84);
-      --bg-sub: rgba(6, 10, 19, 0.86);
+      --bg-card: rgba(13, 21, 38, 0.90);
+      --bg-sub: rgba(6, 10, 19, 0.88);
       --bg-island: rgba(4, 7, 15, 0.96);
       --cyan: #00f0ff;
       --cyan-dim: rgba(0, 240, 255, 0.14);
-      --cyan-border: rgba(0, 240, 255, 0.36);
+      --cyan-border: rgba(0, 240, 255, 0.38);
       --emerald: #10b981;
       --emerald-dim: rgba(16, 185, 129, 0.16);
       --emerald-border: rgba(16, 185, 129, 0.46);
@@ -24,7 +26,11 @@
       --crimson-dim: rgba(239, 68, 68, 0.20);
       --crimson-border: rgba(239, 68, 68, 0.55);
       --violet: #a855f7;
-      --border-subtle: rgba(148, 163, 184, 0.18);
+      --ps-triangle: #34d399;
+      --ps-circle: #f87171;
+      --ps-cross: #60a5fa;
+      --ps-square: #f472b6;
+      --border-subtle: rgba(148, 163, 184, 0.20);
       --text-main: #f8fafc;
       --text-sub: #94a3b8;
       --text-dim: #64748b;
@@ -47,7 +53,7 @@
       overflow: hidden;
       background-color: var(--bg-void);
       background-image:
-        radial-gradient(ellipse at 50% -10%, rgba(0, 240, 255, 0.14) 0%, transparent 55%),
+        radial-gradient(ellipse at 50% 0%, rgba(0, 240, 255, 0.13) 0%, transparent 60%),
         linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
         linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
       background-size: 100% 100%, 24px 24px, 24px 24px;
@@ -72,6 +78,7 @@
 
     .mono { font-family: var(--font-mono); font-weight: 800; font-variant-numeric: tabular-nums; }
 
+    /* ================= HEADER & HYPER ISLAND ================= */
     .top-header { display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; width: 100%; }
 
     .hyper-island {
@@ -120,11 +127,7 @@
     .hw-chip.is-wait { border-color: var(--amber-border); background: rgba(245, 158, 11, 0.14); color: #fde68a; }
     .hw-chip.is-wait .hw-val { color: var(--amber); }
 
-    .fb-link-btn {
-      cursor: pointer;
-      text-decoration: none;
-      transition: transform 0.08s ease, filter 0.15s ease;
-    }
+    .fb-link-btn { cursor: pointer; text-decoration: none; transition: transform 0.08s ease, filter 0.15s ease; }
     .fb-link-btn:hover { filter: brightness(1.18); }
     .fb-link-btn:active { transform: scale(0.96); }
 
@@ -134,56 +137,259 @@
       font-family: var(--font-mono); font-size: 9.5px; font-weight: 800; cursor: pointer;
     }
 
-    .zoom-controls {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-    }
+    .zoom-controls { display: inline-flex; align-items: center; gap: 3px; }
     .btn-zoom {
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(13, 21, 38, 0.92);
-      border: 1px solid var(--cyan-border);
-      color: var(--cyan);
-      font-family: var(--font-mono);
-      font-size: 9.5px;
-      font-weight: 800;
-      cursor: pointer;
+      padding: 2px 6px; border-radius: 6px; background: rgba(13, 21, 38, 0.92);
+      border: 1px solid var(--cyan-border); color: var(--cyan);
+      font-family: var(--font-mono); font-size: 9.5px; font-weight: 800; cursor: pointer;
     }
-    .btn-zoom:active {
-      background: var(--cyan);
-      color: #031018;
-    }
+    .btn-zoom:active { background: var(--cyan); color: #031018; }
 
-    .workspace-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.04fr 0.94fr 1.18fr; gap: 8px; width: 100%; }
-
-    .hud-card {
-      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 7px 9px;
-      display: flex; flex-direction: column; justify-content: space-between; min-height: 0; position: relative;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    /* ================= BODI STIK PLAYSTATION (DUALSENSE SHELL) ================= */
+    .ps-controller-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.05fr 0.90fr 1.15fr;
+      gap: 10px;
+      width: 100%;
+      position: relative;
+      padding: 2px 4px;
     }
 
-    .card-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
-    .card-title { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cyan); display: flex; align-items: center; gap: 5px; }
+    /* Siluet bodi stik PS bagian kiri, tengah touchpad, dan kanan */
+    .ps-grip-left {
+      background: linear-gradient(155deg, rgba(18, 28, 50, 0.94) 0%, rgba(9, 14, 27, 0.97) 100%);
+      border: 1.5px solid rgba(0, 240, 255, 0.34);
+      border-radius: 44px 18px 54px 36px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      box-shadow:
+        inset 0 1px 16px rgba(0, 240, 255, 0.10),
+        0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .ps-touchpad-center {
+      background: linear-gradient(180deg, rgba(8, 13, 25, 0.96) 0%, rgba(12, 19, 36, 0.94) 100%);
+      border: 1.5px solid rgba(0, 240, 255, 0.42);
+      border-top: 3px solid var(--cyan);
+      border-radius: 14px 14px 28px 28px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      box-shadow:
+        0 0 22px rgba(0, 240, 255, 0.14),
+        inset 0 6px 18px rgba(0, 240, 255, 0.08);
+    }
+
+    .ps-grip-right {
+      background: linear-gradient(205deg, rgba(18, 28, 50, 0.94) 0%, rgba(9, 14, 27, 0.97) 100%);
+      border: 1.5px solid rgba(168, 85, 247, 0.38);
+      border-radius: 18px 44px 36px 54px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      box-shadow:
+        inset 0 1px 16px rgba(168, 85, 247, 0.10),
+        0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px 4px 6px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+    .card-title { font-size: 9.8px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cyan); display: flex; align-items: center; gap: 5px; }
     .pip { width: 6px; height: 6px; border-radius: 1.5px; background: var(--cyan); }
 
-    .dpad-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 2px 0; }
-    .dpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 5px; width: min(100%, 168px); height: min(100%, 138px); touch-action: none; }
+    /* ================= D-PAD SILANG PLAYSTATION (KIRI) ================= */
+    .dpad-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 2px 0;
+    }
+
+    /* Ring cincin dudukan D-Pad khas stik PS */
+    .ps-dpad-ring {
+      width: min(176px, 92%);
+      height: min(154px, 96%);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(22, 34, 60, 0.92) 0%, rgba(7, 11, 22, 0.96) 72%);
+      border: 1.5px solid rgba(0, 240, 255, 0.24);
+      box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 240, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px;
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 4px;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
 
     .btn-dir {
-      background: linear-gradient(180deg, rgba(28, 41, 68, 0.95) 0%, rgba(13, 20, 35, 0.98) 100%);
-      border: 1px solid rgba(0, 240, 255, 0.30); border-radius: 10px; color: var(--text-main);
-      font-size: 10px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-      cursor: pointer; touch-action: none;
+      background: linear-gradient(180deg, #1e2d4a 0%, #0e1627 100%);
+      border: 1.5px solid rgba(0, 240, 255, 0.35);
+      color: var(--text-main);
+      font-size: 9px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      transition: transform 0.06s ease, background 0.08s ease;
     }
-    .btn-dir svg { width: 14px; height: 14px; stroke-width: 2.6; }
-    .btn-dir.active, .btn-dir:active { background: rgba(0, 240, 255, 0.38); border-color: var(--cyan); color: #ffffff; }
-    .btn-stop { background: rgba(239, 68, 68, 0.28); border-color: var(--crimson-border); color: #fecaca; border-radius: 50%; }
-    .btn-stop.active, .btn-stop:active { background: var(--crimson); color: #ffffff; }
+    /* Bentuk kelopak silang PS */
+    .btn-dir[data-dir="ATAS"]  { border-radius: 10px 10px 4px 4px; }
+    .btn-dir[data-dir="BAWAH"] { border-radius: 4px 4px 10px 10px; }
+    .btn-dir[data-dir="KIRI"]  { border-radius: 10px 4px 4px 10px; }
+    .btn-dir[data-dir="KANAN"] { border-radius: 4px 10px 10px 4px; }
 
-    .sub-box { background: var(--bg-sub); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+    .btn-dir svg { width: 13px; height: 13px; stroke-width: 2.8; }
+    .btn-dir.active, .btn-dir:active {
+      background: var(--cyan);
+      border-color: #ffffff;
+      color: #031018;
+      transform: scale(0.95);
+      box-shadow: 0 0 14px var(--cyan);
+    }
+
+    .btn-stop {
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.42) 0%, rgba(127, 29, 29, 0.85) 100%);
+      border-color: var(--crimson-border);
+      color: #fecaca;
+      border-radius: 50%;
+    }
+    .btn-stop.active, .btn-stop:active {
+      background: var(--crimson);
+      color: #ffffff;
+      box-shadow: 0 0 14px var(--crimson);
+    }
+
+    /* ================= TOMBOL FACE BUTTONS PS (KANAN: △ ✕ ▢ ○) ================= */
+    .ps-face-stage {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 6px 8px;
+    }
+
+    .ps-diamond-ring {
+      width: 132px;
+      height: 112px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(24, 32, 56, 0.95) 0%, rgba(8, 12, 23, 0.98) 75%);
+      border: 1.5px solid rgba(168, 85, 247, 0.28);
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.85);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 5px;
+      gap: 2px;
+    }
+
+    .ps-face-btn {
+      border-radius: 50%;
+      background: linear-gradient(180deg, #212b46 0%, #101626 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      transition: transform 0.06s ease, box-shadow 0.08s ease;
+      padding: 0;
+    }
+    .ps-face-btn .ps-sym {
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .ps-face-btn .ps-lbl {
+      font-size: 7px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--text-sub);
+      margin-top: 1px;
+    }
+
+    /* Warna khas PlayStation */
+    .ps-btn-triangle { border-color: rgba(52, 211, 153, 0.55); }
+    .ps-btn-triangle .ps-sym { color: var(--ps-triangle); }
+    .ps-btn-triangle:active, .ps-btn-triangle.is-held {
+      background: var(--ps-triangle); color: #04130d; box-shadow: 0 0 14px var(--ps-triangle); transform: scale(0.93);
+    }
+    .ps-btn-triangle:active .ps-sym, .ps-btn-triangle.is-held .ps-sym,
+    .ps-btn-triangle:active .ps-lbl, .ps-btn-triangle.is-held .ps-lbl { color: #04130d; }
+
+    .ps-btn-cross { border-color: rgba(96, 165, 250, 0.55); }
+    .ps-btn-cross .ps-sym { color: var(--ps-cross); }
+    .ps-btn-cross:active, .ps-btn-cross.is-held {
+      background: var(--ps-cross); color: #051124; box-shadow: 0 0 14px var(--ps-cross); transform: scale(0.93);
+    }
+    .ps-btn-cross:active .ps-sym, .ps-btn-cross.is-held .ps-sym,
+    .ps-btn-cross:active .ps-lbl, .ps-btn-cross.is-held .ps-lbl { color: #051124; }
+
+    .ps-btn-square { border-color: rgba(244, 114, 182, 0.55); }
+    .ps-btn-square .ps-sym { color: var(--ps-square); }
+    .ps-btn-square:active, .ps-btn-square.is-held {
+      background: var(--ps-square); color: #240515; box-shadow: 0 0 14px var(--ps-square); transform: scale(0.93);
+    }
+    .ps-btn-square:active .ps-sym, .ps-btn-square.is-held .ps-sym,
+    .ps-btn-square:active .ps-lbl, .ps-btn-square.is-held .ps-lbl { color: #240515; }
+
+    .ps-btn-circle { border-color: rgba(248, 113, 113, 0.55); }
+    .ps-btn-circle .ps-sym { color: var(--ps-circle); }
+    .ps-btn-circle:active, .ps-btn-circle.is-held {
+      background: var(--ps-circle); color: #260606; box-shadow: 0 0 14px var(--ps-circle); transform: scale(0.93);
+    }
+    .ps-btn-circle:active .ps-sym, .ps-btn-circle.is-held .ps-sym,
+    .ps-btn-circle:active .ps-lbl, .ps-btn-circle.is-held .ps-lbl { color: #260606; }
+
+    .ps-servo-readout {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    /* ================= KOMPONEN PENDUKUNG ================= */
+    .sub-box { background: var(--bg-sub); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-    .sub-label { font-size: 9.5px; font-weight: 800; letter-spacing: 0.05em; color: var(--text-sub); text-transform: uppercase; }
+    .sub-label { font-size: 9px; font-weight: 800; letter-spacing: 0.05em; color: var(--text-sub); text-transform: uppercase; }
 
     .pwm-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--amber), var(--crimson)); outline: none; }
     .pwm-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #ffffff; border: 2.5px solid var(--cyan); }
@@ -193,7 +399,7 @@
     .mini-btn.is-active { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
 
     .btn-clear { background: var(--crimson-dim); border: 1px solid var(--crimson-border); color: #fecaca; border-radius: 6px; padding: 2px 7px; font-family: var(--font-mono); font-size: 9px; font-weight: 800; cursor: pointer; }
-    .log-terminal { flex: 1; min-height: 0; margin-top: 5px; background: rgba(3, 6, 12, 0.92); border: 1px solid rgba(0, 240, 255, 0.16); border-radius: 10px; padding: 6px 7px; overflow-y: auto; font-family: var(--font-mono); font-size: 9.8px; line-height: 1.42; display: flex; flex-direction: column; gap: 3px; }
+    .log-terminal { flex: 1; min-height: 0; margin-top: 5px; background: rgba(3, 6, 12, 0.92); border: 1px solid rgba(0, 240, 255, 0.16); border-radius: 10px 10px 20px 20px; padding: 6px 7px; overflow-y: auto; font-family: var(--font-mono); font-size: 9.6px; line-height: 1.4; display: flex; flex-direction: column; gap: 3px; }
     .log-row { border-bottom: 1px dashed rgba(148, 163, 184, 0.12); padding-bottom: 2px; word-break: break-word; }
     .log-row.is-alert { background: rgba(239, 68, 68, 0.14); border-left: 2px solid var(--crimson); padding: 2px 4px; border-radius: 4px; color: #fecdd3; }
     .log-ts { color: var(--text-dim); }
@@ -204,22 +410,12 @@
     .tag-hw { color: #38bdf8; font-weight: 800; }
     .tag-baterai { color: var(--crimson); font-weight: 800; }
 
-    .arm-stack { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding-top: 4px; }
+    .arm-stack { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding-top: 3px; }
     .servo-track { width: 100%; height: 6px; background: #04070f; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.2); overflow: hidden; }
     .servo-fill { height: 100%; width: 50%; background: linear-gradient(90deg, var(--cyan), var(--violet)); transition: width 0.12s ease-out; }
-    .pair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .mcc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 
-    .btn-action {
-      background: linear-gradient(180deg, rgba(28, 41, 68, 0.95) 0%, rgba(13, 20, 35, 0.98) 100%);
-      border: 1px solid rgba(0, 240, 255, 0.30); border-radius: 8px; color: var(--text-main);
-      font-size: 9.5px; font-weight: 800; padding: 6px 4px; cursor: pointer; touch-action: none;
-    }
-    .btn-action:active, .btn-action.is-held { background: var(--cyan); color: #031018; }
-    .btn-action.open-on { background: rgba(16, 185, 129, 0.30); border-color: var(--emerald); }
-    .btn-action.close-btn { border-color: var(--amber-border); color: #fde68a; }
-    .btn-action.close-on { background: rgba(245, 158, 11, 0.32); border-color: var(--amber); color: #ffffff; }
-    .btn-mcc { background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(168, 85, 247, 0.5); color: #e9d5ff; font-size: 9px; padding: 5px 2px; border-radius: 7px; font-weight: 800; cursor: pointer; }
+    .btn-mcc { background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(168, 85, 247, 0.5); color: #e9d5ff; font-size: 9px; padding: 5px 2px; border-radius: 8px; font-weight: 800; cursor: pointer; }
     .btn-mcc:active { background: var(--violet); color: #fff; }
 
     .jaw-badge { padding: 1.5px 8px; border-radius: 999px; font-family: var(--font-mono); font-size: 9px; font-weight: 800; background: var(--emerald-dim); border: 1px solid var(--emerald-border); color: var(--emerald); }
@@ -240,7 +436,7 @@
 
   <div id="portraitGuard" class="portrait-guard">
     <h2 style="font-size: 16px; font-weight: 800; color: var(--cyan);">PUTAR HP KE MODE LANDSCAPE</h2>
-    <p style="font-size: 12px; color: var(--text-sub); max-width: 320px;">Dashboard <strong>TEAM NEXUS</strong> menggunakan tampilan horizontal penuh agar seluruh kontrol dan telemetri terlihat bersamaan.</p>
+    <p style="font-size: 12px; color: var(--text-sub); max-width: 320px;">Dashboard <strong>TEAM NEXUS</strong> menggunakan tampilan stik horizontal penuh agar seluruh kontrol dan telemetri terlihat bersamaan.</p>
     <button type="button" id="btnBypassPortrait" class="btn-csv" style="padding: 6px 14px;">Tetap Tampilkan</button>
   </div>
 
@@ -249,7 +445,7 @@
       <div id="hyperIsland" class="hyper-island">
         <div class="island-pill">
           <span id="connDot" class="conn-dot wait"></span>
-          <span id="connStatusText" class="mono" style="font-size: 10.5px; color: var(--amber);">NEXUS CHECK</span>
+          <span id="connStatusText" class="mono" style="font-size: 10.5px; color: var(--amber);">EMQX CHECK</span>
         </div>
 
         <div class="island-sep"></div>
@@ -277,9 +473,9 @@
       </div>
 
       <div class="hw-strip">
-        <div id="chipWifi" class="hw-chip is-off">WIFI: <span id="valWifi" class="hw-val">CHECKING</span></div>
-        <a id="chipFbTim" href="https://nexus-garuda-default-rtdb.asia-southeast1.firebasedatabase.app/.json?print=pretty" target="_blank" rel="noopener" class="hw-chip is-wait fb-link-btn" title="Klik untuk melihat data JSON Firebase Tim NEXUS">FIREBASE TIM: <span id="valFbTim" class="hw-val">CHECKING</span></a>
-        <a id="chipFbDosen" href="https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/team27.json?print=pretty" target="_blank" rel="noopener" class="hw-chip is-wait fb-link-btn" title="Klik untuk melihat data JSON Firebase MCC Dosen (Team 27)">FIREBASE DOSEN: <span id="valFbDosen" class="hw-val">MENUNGGU</span></a>
+        <div id="chipWifi" class="hw-chip is-off">WIFI: <span id="valWifi" class="hw-val">OFFLINE</span></div>
+        <div id="chipEmqx" class="hw-chip is-wait" title="Broker EMQX Public WSS (broker.emqx.io:8084)">EMQX BROKER: <span id="valEmqx" class="hw-val">CONNECTING</span></div>
+        <a id="chipFbDosen" href="https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/team27.json?print=pretty" target="_blank" rel="noopener" class="hw-chip is-off fb-link-btn" title="Klik untuk melihat data JSON Firebase MCC Dosen (Team 27)">FIREBASE DOSEN: <span id="valFbDosen" class="hw-val">OFFLINE</span></a>
         <div id="chipRssi" class="hw-chip is-off">RSSI: <span id="valRssi" class="hw-val">-- dBm</span></div>
         <div id="chipMlx" class="hw-chip is-off">MLX90614: <span id="valMlx" class="hw-val">OFF</span></div>
         <div id="chipRtc" class="hw-chip is-off">RTC: <span id="valRtc" class="hw-val">OFF</span></div>
@@ -293,40 +489,43 @@
       </div>
     </header>
 
-    <main class="workspace-grid">
-      <!-- KOLOM KIRI: NAVIGASI D-PAD & PWM SPEED -->
-      <section class="hud-card">
+    <!-- BODI STIK PLAYSTATION (GRIP KIRI - TOUCHPAD LOG - GRIP KANAN) -->
+    <main class="ps-controller-body">
+      <!-- GRIP KIRI: D-PAD SILANG PS & PWM SPEED -->
+      <section class="ps-grip-left">
         <div class="card-head">
-          <div class="card-title"><span class="pip"></span>Navigasi Robot</div>
+          <div class="card-title"><span class="pip"></span>L-Pad // Navigasi</div>
           <span id="navStateBadge" class="mono" style="font-size: 10px; color: var(--emerald);">STANDBY</span>
         </div>
 
         <div class="dpad-stage">
-          <div id="dpadGrid" class="dpad-grid">
-            <div></div>
-            <button type="button" class="btn-dir" data-dir="ATAS">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"/></svg>
-              <span>ATAS</span>
-            </button>
-            <div></div>
-            <button type="button" class="btn-dir" data-dir="KIRI">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 18 9 12 15 6"/></svg>
-              <span>KIRI</span>
-            </button>
-            <button type="button" class="btn-dir btn-stop" data-dir="STOP">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
-              <span>STOP</span>
-            </button>
-            <button type="button" class="btn-dir" data-dir="KANAN">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="9 18 15 12 9 6"/></svg>
-              <span>KANAN</span>
-            </button>
-            <div></div>
-            <button type="button" class="btn-dir" data-dir="BAWAH">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"/></svg>
-              <span>BAWAH</span>
-            </button>
-            <div></div>
+          <div class="ps-dpad-ring">
+            <div id="dpadGrid" class="dpad-grid">
+              <div></div>
+              <button type="button" class="btn-dir" data-dir="ATAS">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="18 15 12 9 6 15"/></svg>
+                <span>ATAS</span>
+              </button>
+              <div></div>
+              <button type="button" class="btn-dir" data-dir="KIRI">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 18 9 12 15 6"/></svg>
+                <span>KIRI</span>
+              </button>
+              <button type="button" class="btn-dir btn-stop" data-dir="STOP">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                <span>STOP</span>
+              </button>
+              <button type="button" class="btn-dir" data-dir="KANAN">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="9 18 15 12 9 6"/></svg>
+                <span>KANAN</span>
+              </button>
+              <div></div>
+              <button type="button" class="btn-dir" data-dir="BAWAH">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="6 9 12 15 18 9"/></svg>
+                <span>BAWAH</span>
+              </button>
+              <div></div>
+            </div>
           </div>
         </div>
 
@@ -347,40 +546,64 @@
         </div>
       </section>
 
-      <!-- KOLOM TENGAH: SYSTEM LOG REAL-TIME (TERSINKRON KE SEMUA PERANGKAT) -->
-      <section class="hud-card">
+      <!-- TOUCHPAD TENGAH: SYSTEM LOG REAL-TIME -->
+      <section class="ps-touchpad-center">
         <div class="card-head">
-          <div class="card-title"><span class="pip" style="background: var(--emerald);"></span>System Log // NEXUS</div>
+          <div class="card-title"><span class="pip" style="background: var(--emerald);"></span>Touchpad // Log</div>
           <button type="button" id="btnClearLog" class="btn-clear">CLEAR</button>
         </div>
         <div id="logTerminal" class="log-terminal"></div>
       </section>
 
-      <!-- KOLOM KANAN: SERVO LENGAN, CAPIT & LAPORAN MCC JURI -->
-      <section class="hud-card">
+      <!-- GRIP KANAN: TOMBOL △ ✕ ▢ ○ SERVO LENGAN, CAPIT & LAPORAN MCC -->
+      <section class="ps-grip-right">
         <div class="card-head">
-          <div class="card-title"><span class="pip" style="background: var(--violet);"></span>Lengan, Capit &amp; Misi</div>
+          <div class="card-title"><span class="pip" style="background: var(--violet);"></span>R-Pad // Lengan &amp; Capit</div>
           <span id="jawBadge" class="jaw-badge">TERBUKA</span>
         </div>
 
         <div class="arm-stack">
-          <div class="sub-box">
-            <div class="row-between">
-              <span class="sub-label">SERVO LENGAN (GPIO 23)</span>
-              <span id="servoAngleText" class="mono" style="font-size: 11px; color: var(--cyan);">90°</span>
+          <!-- DIAMOND BUTTONS KHAS PLAYSTATION (△ NAIK, ✕ TURUN, ▢ BUKA, ○ TUTUP) -->
+          <div class="ps-face-stage">
+            <div class="ps-diamond-ring">
+              <div></div>
+              <button type="button" id="btnServoUp" class="ps-face-btn ps-btn-triangle" title="Tahan untuk Lengan NAIK">
+                <span class="ps-sym">△</span>
+                <span class="ps-lbl">NAIK</span>
+              </button>
+              <div></div>
+              <button type="button" id="btnGripOpen" class="ps-face-btn ps-btn-square" title="Tahan untuk BUKA CAPIT">
+                <span class="ps-sym">▢</span>
+                <span class="ps-lbl">BUKA</span>
+              </button>
+              <div></div>
+              <button type="button" id="btnGripClose" class="ps-face-btn ps-btn-circle" title="Tahan untuk TUTUP CAPIT">
+                <span class="ps-sym">○</span>
+                <span class="ps-lbl">TUTUP</span>
+              </button>
+              <div></div>
+              <button type="button" id="btnServoDown" class="ps-face-btn ps-btn-cross" title="Tahan untuk Lengan TURUN">
+                <span class="ps-sym">✕</span>
+                <span class="ps-lbl">TURUN</span>
+              </button>
+              <div></div>
             </div>
-            <div class="servo-track"><div id="servoFillBar" class="servo-fill" style="width: 50%;"></div></div>
-            <div class="pair-grid">
-              <button type="button" id="btnServoDown" class="btn-action">▼ TURUN (TAHAN)</button>
-              <button type="button" id="btnServoUp" class="btn-action">▲ NAIK (TAHAN)</button>
+
+            <div class="ps-servo-readout">
+              <div class="row-between">
+                <span class="sub-label">SERVO LENGAN</span>
+                <span id="servoAngleText" class="mono" style="font-size: 11px; color: var(--cyan);">90°</span>
+              </div>
+              <div class="servo-track"><div id="servoFillBar" class="servo-fill" style="width: 50%;"></div></div>
+              <div style="font-size: 8.5px; color: var(--text-dim); line-height: 1.3;">
+                <span style="color: var(--ps-triangle);">△</span>/<span style="color: var(--ps-cross);">✕</span> Lengan &bull;
+                <span style="color: var(--ps-square);">▢</span>/<span style="color: var(--ps-circle);">○</span> Capit (Tahan)
+              </div>
             </div>
           </div>
 
+          <!-- KEKUATAN CAPIT -->
           <div class="sub-box">
-            <div class="pair-grid">
-              <button type="button" id="btnGripOpen" class="btn-action open-on">BUKA CAPIT</button>
-              <button type="button" id="btnGripClose" class="btn-action close-btn">TUTUP CAPIT</button>
-            </div>
             <div class="row-between">
               <span class="sub-label">KEKUATAN CAPIT</span>
               <span id="gripForcePctText" class="mono" style="font-size: 10.5px; color: var(--amber);">50%</span>
@@ -395,7 +618,7 @@
             </div>
           </div>
 
-          <!-- TOMBOL LAPOR CHECKPOINT KE MCC JURI (VIA ESP32) -->
+          <!-- TOMBOL LAPOR CHECKPOINT MCC JURI (VIA ESP32) -->
           <div class="sub-box">
             <span class="sub-label">KIRIM NOTIFIKASI MCC JURI</span>
             <div class="mcc-grid">
@@ -413,12 +636,15 @@
     (function () {
       'use strict';
 
-      // URL DATABASE REALTIME TIM NEXUS & MCC DOSEN
-      const FIREBASE_TIM_URL = "https://nexus-garuda-default-rtdb.asia-southeast1.firebasedatabase.app";
-      const FIREBASE_MCC_URL = "https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/team27.json";
+      // KONFIGURASI BROKER EMQX (WSS / WebSocket Secure untuk GitHub Pages HTTPS)
+      const EMQX_BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
+      const TOPIC_CONTROL   = 'nexus/team27/control';
+      const TOPIC_TELEMETRY = 'nexus/team27/telemetry';
+      const TOPIC_STATUS    = 'nexus/team27/status';
 
       // ID unik untuk membedakan perangkat ini dengan HP/Laptop lain
-      const DEVICE_ID = Math.random().toString(36).substring(2, 8);
+      const DEVICE_ID = 'web_nexus_' + Math.random().toString(36).substring(2, 8);
+      let mqttClient = null;
 
       const state = {
         pwmSpeed: 180,
@@ -429,13 +655,12 @@
         prevMlxOk: null,
         prevRtcOk: null,
         prevSdOk: null,
+        prevMccOk: null,
         csvRows: ['Timestamp_RTC,Suhu_Ambient_C,Suhu_Objek_C,Baterai_V,Baterai_Pct'],
         portraitBypassed: false,
-        // Variabel Heartbeat ESP32
         lastEspUptime: null,
         lastHeartbeatTime: 0,
         connState: 'INIT', // 'INIT' | 'LIVE' | 'OFFLINE'
-        // Penanda log terakhir yang sudah ditampilkan agar sinkron antar-perangkat
         lastSeenLogId: null,
         zoomScale: Number(localStorage.getItem('nexus_cockpit_zoom')) || 1.0
       };
@@ -456,7 +681,7 @@
         batFillBar: document.getElementById('batFillBar'),
         batReadout: document.getElementById('batReadout'),
         chipWifi: document.getElementById('chipWifi'), valWifi: document.getElementById('valWifi'),
-        chipFbTim: document.getElementById('chipFbTim'), valFbTim: document.getElementById('valFbTim'),
+        chipEmqx: document.getElementById('chipEmqx'), valEmqx: document.getElementById('valEmqx'),
         chipFbDosen: document.getElementById('chipFbDosen'), valFbDosen: document.getElementById('valFbDosen'),
         chipRssi: document.getElementById('chipRssi'), valRssi: document.getElementById('valRssi'),
         chipMlx: document.getElementById('chipMlx'), valMlx: document.getElementById('valMlx'),
@@ -514,13 +739,14 @@
         dom.logTerminal.scrollTop = dom.logTerminal.scrollHeight;
       }
 
-      // Cetak log sekaligus siarkan ke Firebase agar muncul di HP lain & Laptop
+      // Cetak log sekaligus siarkan lewat MQTT agar muncul di HP lain & Laptop
       function broadcastLog(tagClass, tagText, message, isAlert = false) {
         const ts = new Date().toTimeString().split(' ')[0];
         const logId = `${Date.now()}_${DEVICE_ID}`;
         state.lastSeenLogId = logId;
         renderLogLine(tagClass, tagText, message, isAlert, ts);
         return {
+          sender: DEVICE_ID,
           log_id: logId,
           log_ts: ts,
           log_cls: tagClass,
@@ -530,7 +756,7 @@
         };
       }
 
-      // Mengubah tampilan status NEXUS LIVE vs NEXUS OFFLINE sekaligus meng-OFF-kan komponen saat putus
+      // Mengubah tampilan status NEXUS LIVE vs NEXUS OFFLINE
       function setConnectionState(newState) {
         if (state.connState === newState) return;
         state.connState = newState;
@@ -540,21 +766,18 @@
           dom.connStatusText.textContent = 'NEXUS LIVE';
           dom.connStatusText.style.color = 'var(--emerald)';
           dom.chipWifi.className = 'hw-chip is-on';
-          dom.chipFbTim.className = 'hw-chip is-on fb-link-btn';
-          dom.valFbTim.textContent = 'TERHUBUNG';
-          renderLogLine('hw', 'NEXUS', 'ESP32 terhubung! Telemetri robot aktif.');
+          renderLogLine('hw', 'NEXUS', 'ESP32 terhubung via EMQX! Telemetri robot aktif.');
         } else if (newState === 'OFFLINE') {
           dom.connDot.className = 'conn-dot error';
           dom.connStatusText.textContent = 'NEXUS OFFLINE';
           dom.connStatusText.style.color = 'var(--crimson)';
           dom.chipWifi.className = 'hw-chip is-off';
           dom.valWifi.textContent = 'OFFLINE';
-          dom.chipFbTim.className = 'hw-chip is-off fb-link-btn';
-          dom.valFbTim.textContent = 'OFFLINE';
+          dom.chipFbDosen.className = 'hw-chip is-off fb-link-btn';
+          dom.valFbDosen.textContent = 'OFFLINE';
           dom.chipRssi.className = 'hw-chip is-off';
           dom.valRssi.textContent = '-- dBm';
 
-          // Pastikan semua komponen langsung berubah OFF saat robot dilepas / mati
           dom.chipMlx.className = 'hw-chip is-off';
           dom.valMlx.textContent = 'OFF';
           dom.chipRtc.className = 'hw-chip is-off';
@@ -569,24 +792,23 @@
           state.prevMlxOk = null;
           state.prevRtcOk = null;
           state.prevSdOk = null;
+          state.prevMccOk = null;
 
           renderLogLine('baterai', 'OFFLINE', 'Koneksi ESP32 terputus / robot mati (> 3.5 detik).', true);
         }
       }
 
-      function sendCloudControl(payloadObj, logMeta = null) {
+      // Kirim perintah kontrol real-time ke Broker EMQX
+      function sendMqttControl(payloadObj, logMeta = null) {
         dom.hyperIsland.classList.add('tx-flash');
-        setTimeout(() => dom.hyperIsland.classList.remove('tx-flash'), 120);
+        setTimeout(() => dom.hyperIsland.classList.remove('tx-flash'), 100);
 
-        const bodyObj = logMeta ? Object.assign({}, payloadObj, logMeta) : payloadObj;
-
-        fetch(`${FIREBASE_TIM_URL}/control.json`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(bodyObj)
-        }).catch(() => {
-          setConnectionState('OFFLINE');
-        });
+        const bodyObj = Object.assign({ sender: DEVICE_ID }, payloadObj, logMeta || {});
+        if (mqttClient && mqttClient.connected) {
+          mqttClient.publish(TOPIC_CONTROL, JSON.stringify(bodyObj), { qos: 0 });
+        } else {
+          renderLogLine('baterai', 'EMQX', 'Gagal kirim perintah: Broker EMQX belum terhubung!', true);
+        }
       }
 
       // D-PAD NAVIGASI
@@ -604,12 +826,12 @@
             dom.navStateBadge.textContent = 'STOP';
             dom.navStateBadge.style.color = 'var(--crimson)';
             const logMeta = broadcastLog('gerak', 'MOTOR', 'STOP Darurat');
-            sendCloudControl({ dir: 'STOP', speed: 0 }, logMeta);
+            sendMqttControl({ dir: 'STOP', speed: 0 }, logMeta);
           } else {
             dom.navStateBadge.textContent = `${dir} @ ${state.pwmSpeed}`;
             dom.navStateBadge.style.color = 'var(--cyan)';
             const logMeta = broadcastLog('gerak', 'MOTOR', `${dir} (PWM: ${state.pwmSpeed})`);
-            sendCloudControl({ dir: dir, speed: state.pwmSpeed }, logMeta);
+            sendMqttControl({ dir: dir, speed: state.pwmSpeed }, logMeta);
           }
         });
 
@@ -621,7 +843,7 @@
           if (dir !== 'STOP') {
             dom.navStateBadge.textContent = 'STOP';
             dom.navStateBadge.style.color = 'var(--emerald)';
-            sendCloudControl({ dir: 'STOP', speed: state.pwmSpeed });
+            sendMqttControl({ dir: 'STOP', speed: state.pwmSpeed });
           }
         };
         btn.addEventListener('pointerup', onUp);
@@ -638,7 +860,7 @@
         document.querySelectorAll('.speed-preset').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.speed) === clamped));
         if (commit) {
           const logMeta = broadcastLog('speed', 'PWM', `Speed diatur: ${clamped}`);
-          sendCloudControl({ speed: clamped }, logMeta);
+          sendMqttControl({ speed: clamped }, logMeta);
         }
       }
       dom.pwmSlider.addEventListener('input', (e) => setPwmSpeed(e.target.value, false));
@@ -656,14 +878,14 @@
           try { btn.setPointerCapture(e.pointerId); } catch (_) {}
           btn.classList.add('is-held');
           const logMeta = broadcastLog(tagClass, tagName, `${label} (Tahan)`);
-          sendCloudControl({ [fieldKey]: holdVal }, logMeta);
+          sendMqttControl({ [fieldKey]: holdVal }, logMeta);
         });
         const stopHold = (e) => {
           if (e && ptrId !== null && e.pointerId !== ptrId) return;
           ptrId = null;
           if (!btn.classList.contains('is-held')) return;
           btn.classList.remove('is-held');
-          sendCloudControl({ [fieldKey]: 0 });
+          sendMqttControl({ [fieldKey]: 0 });
         };
         btn.addEventListener('pointerup', stopHold);
         btn.addEventListener('pointercancel', stopHold);
@@ -697,7 +919,7 @@
         state.gripForce = clamped;
         renderForceMeter();
         const logMeta = broadcastLog('capit', 'CAPIT', `Kekuatan capitan: ${clamped}%`);
-        sendCloudControl({ grip_force: clamped }, logMeta);
+        sendMqttControl({ grip_force: clamped }, logMeta);
       }
       dom.btnForceSub.addEventListener('click', () => setGripForce(state.gripForce - 10));
       dom.btnForceAdd.addEventListener('click', () => setGripForce(state.gripForce + 10));
@@ -707,8 +929,10 @@
       document.querySelectorAll('.btn-mcc').forEach((btn) => {
         btn.addEventListener('click', () => {
           const eventName = btn.dataset.mcc;
+          dom.chipFbDosen.className = 'hw-chip is-wait fb-link-btn';
+          dom.valFbDosen.textContent = 'MENGIRIM...';
           const logMeta = broadcastLog('hw', 'MCC JURI', `Mengirim checkpoint: ${eventName}`, true);
-          sendCloudControl({ mcc_event: eventName }, logMeta);
+          sendMqttControl({ mcc_event: eventName }, logMeta);
         });
       });
 
@@ -718,182 +942,203 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'NEXUS_Telemetry_Log.csv';
+        a.download = 'NEXUS_EMQX_Telemetry_Log.csv';
         a.click();
         URL.revokeObjectURL(url);
       });
 
       dom.btnClearLog.addEventListener('click', () => { dom.logTerminal.innerHTML = ''; });
 
-      // CEK STATUS KONEKSI KE FIREBASE DOSEN (MCC TEAM 27)
-      function checkFirebaseDosenStatus() {
-        fetch(`${FIREBASE_MCC_URL}?t=${Date.now()}`, { cache: 'no-store' })
-          .then((res) => {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return res.json();
-          })
-          .then((mccData) => {
-            dom.chipFbDosen.className = 'hw-chip is-on fb-link-btn';
-            if (mccData && mccData.status) {
-              dom.valFbDosen.textContent = `AKTIF (${mccData.status})`;
-            } else {
-              dom.valFbDosen.textContent = 'TERHUBUNG';
+      // PROSES PESAN SINKRONISASI KONTROL DARI PERANGKAT LAIN
+      function handleSharedControl(ctrl) {
+        if (!ctrl || ctrl.sender === DEVICE_ID) return;
+
+        if (typeof ctrl.speed === 'number' && ctrl.speed !== state.pwmSpeed) {
+          setPwmSpeed(ctrl.speed, false);
+        }
+
+        if (typeof ctrl.dir === 'string') {
+          if (ctrl.dir === 'STOP') {
+            dom.navStateBadge.textContent = 'STOP';
+            dom.navStateBadge.style.color = 'var(--emerald)';
+          } else {
+            dom.navStateBadge.textContent = `${ctrl.dir} @ ${state.pwmSpeed}`;
+            dom.navStateBadge.style.color = 'var(--cyan)';
+          }
+        }
+
+        if (ctrl.log_id && ctrl.log_id !== state.lastSeenLogId) {
+          state.lastSeenLogId = ctrl.log_id;
+          renderLogLine(
+            ctrl.log_cls || 'gerak',
+            ctrl.log_tag || 'SYNC',
+            ctrl.log_msg || '',
+            Boolean(ctrl.log_alert),
+            ctrl.log_ts || null
+          );
+        }
+      }
+
+      // PROSES DATA TELEMETRI REAL-TIME DARI ESP32
+      function handleTelemetry(data) {
+        if (!data || data.online === false) {
+          setConnectionState('OFFLINE');
+          return;
+        }
+
+        state.lastEspUptime = data.uptime ?? Date.now();
+        state.lastHeartbeatTime = Date.now();
+        setConnectionState('LIVE');
+
+        dom.valWifi.textContent = data.ip || 'ONLINE';
+        dom.chipRssi.className = 'hw-chip is-on';
+        dom.valRssi.textContent = `${data.rssi ?? '--'} dBm`;
+
+        // Status Firebase Dosen (MCC)
+        const mccOk = Boolean(data.mcc_ok);
+        const mccStatus = data.mcc_status || 'STANDBY';
+        if (mccOk) {
+          dom.chipFbDosen.className = 'hw-chip is-on fb-link-btn';
+          dom.valFbDosen.textContent = `AKTIF (${mccStatus})`;
+        } else {
+          dom.chipFbDosen.className = 'hw-chip is-wait fb-link-btn';
+          dom.valFbDosen.textContent = 'STANDBY';
+        }
+        if (state.prevMccOk !== null && state.prevMccOk !== mccOk && mccOk) {
+          renderLogLine('hw', 'MCC DOSEN', `Data berhasil masuk ke server MCC (${mccStatus}).`);
+        }
+        state.prevMccOk = mccOk;
+
+        const mlxOk = Boolean(data.mlx_ok);
+        const rtcOk = Boolean(data.rtc_ok);
+        const sdOk = Boolean(data.sd_ok);
+
+        dom.valMlx.textContent = mlxOk ? 'ON' : 'OFF';
+        dom.chipMlx.className = mlxOk ? 'hw-chip is-on' : 'hw-chip is-off';
+        if (state.prevMlxOk !== null && state.prevMlxOk !== mlxOk) {
+          renderLogLine(mlxOk ? 'hw' : 'baterai', 'MLX90614', mlxOk ? 'Sensor MLX90614 terpasang (ON).' : 'Sensor MLX90614 dilepas (OFF)!', !mlxOk);
+        }
+        state.prevMlxOk = mlxOk;
+
+        dom.valRtc.textContent = rtcOk ? 'ON' : 'OFF';
+        dom.chipRtc.className = rtcOk ? 'hw-chip is-on' : 'hw-chip is-off';
+        if (state.prevRtcOk !== null && state.prevRtcOk !== rtcOk) {
+          renderLogLine(rtcOk ? 'hw' : 'baterai', 'RTC', rtcOk ? 'RTC DS3231 terpasang (ON).' : 'RTC DS3231 dilepas (OFF)!', !rtcOk);
+        }
+        state.prevRtcOk = rtcOk;
+
+        dom.valSd.textContent = sdOk ? 'REC' : 'OFF';
+        dom.chipSd.className = sdOk ? 'hw-chip is-on' : 'hw-chip is-off';
+        if (state.prevSdOk !== null && state.prevSdOk !== sdOk) {
+          renderLogLine(sdOk ? 'hw' : 'baterai', 'SD', sdOk ? 'MicroSD siap merekam (REC).' : 'MicroSD dilepas / tidak terbaca (OFF)!', !sdOk);
+        }
+        state.prevSdOk = sdOk;
+
+        if (mlxOk && typeof data.amb === 'number') {
+          dom.ambTempVal.textContent = `${data.amb.toFixed(1)}°C`;
+        } else {
+          dom.ambTempVal.textContent = 'ERR';
+        }
+
+        if (mlxOk && typeof data.obj === 'number') {
+          dom.objTempVal.textContent = `${data.obj.toFixed(1)}°C`;
+          const isHot = Boolean(data.hot_spot) || data.obj >= 45.0;
+          dom.objTempVal.classList.toggle('is-hot', isHot);
+          dom.hyperIsland.classList.toggle('hot-alert', isHot);
+          if (isHot && !state.prevHotSpot) renderLogLine('baterai', 'HOTSPOT', `Titik panas terdeteksi (${data.obj.toFixed(1)}°C)!`, true);
+          state.prevHotSpot = isHot;
+        } else {
+          dom.objTempVal.textContent = 'ERR';
+          dom.objTempVal.classList.remove('is-hot');
+          dom.hyperIsland.classList.remove('hot-alert');
+        }
+
+        if (rtcOk && typeof data.rtc === 'string' && data.rtc.includes(' ')) {
+          const [tgl, jam] = data.rtc.split(' ');
+          dom.rtcDateVal.textContent = tgl;
+          dom.rtcClockVal.textContent = jam;
+        } else if (!rtcOk) {
+          dom.rtcClockVal.textContent = 'RTC OFF';
+        }
+
+        if (typeof data.bat_pct === 'number' && typeof data.bat_v === 'number') {
+          dom.batFillBar.style.width = `${data.bat_pct}%`;
+          dom.batReadout.textContent = `${data.bat_pct}% (${data.bat_v.toFixed(1)}V)`;
+        }
+
+        if (typeof data.arm_angle === 'number') {
+          dom.servoAngleText.textContent = `${data.arm_angle}°`;
+          dom.servoFillBar.style.width = `${(data.arm_angle / 180) * 100}%`;
+        }
+
+        if (typeof data.grip_force === 'number') {
+          state.gripForce = data.grip_force;
+          renderForceMeter();
+          const isClosed = data.grip_state === 'CLOSE';
+          dom.jawBadge.textContent = isClosed ? 'TERTUTUP' : 'TERBUKA';
+          dom.jawBadge.classList.toggle('is-closed', isClosed);
+        }
+
+        state.csvRows.push(`${data.rtc || ''},${data.amb || 0},${data.obj || 0},${data.bat_v || 0},${data.bat_pct || 0}`);
+        dom.csvCountVal.textContent = state.csvRows.length - 1;
+      }
+
+      // INISIALISASI KONEKSI BROKER EMQX
+      function initMqtt() {
+        renderLogLine('hw', 'EMQX', 'Menghubungkan ke broker.emqx.io (WSS)...');
+
+        mqttClient = mqtt.connect(EMQX_BROKER_URL, {
+          clientId: DEVICE_ID,
+          clean: true,
+          connectTimeout: 5000,
+          reconnectPeriod: 2000
+        });
+
+        mqttClient.on('connect', () => {
+          dom.chipEmqx.className = 'hw-chip is-on';
+          dom.valEmqx.textContent = 'CONNECTED';
+          renderLogLine('hw', 'EMQX', 'Terhubung ke Broker EMQX! Subscribe topik Team NEXUS...');
+
+          mqttClient.subscribe([TOPIC_TELEMETRY, TOPIC_CONTROL, TOPIC_STATUS], (err) => {
+            if (!err) {
+              renderLogLine('hw', 'EMQX', 'Siap! Menunggu paket telemetri dari ESP32...');
             }
-          })
-          .catch(() => {
-            dom.chipFbDosen.className = 'hw-chip is-off fb-link-btn';
-            dom.valFbDosen.textContent = 'GAGAL / OFF';
           });
-      }
+        });
 
-      // SINKRONISASI CONTROL & LOG ANTAR PERANGKAT (HP 1 <-> HP 2 <-> LAPTOP)
-      function syncSharedControl() {
-        fetch(`${FIREBASE_TIM_URL}/control.json?t=${Date.now()}`, { cache: 'no-store' })
-          .then((res) => res.json())
-          .then((ctrl) => {
-            if (!ctrl) return;
+        mqttClient.on('reconnect', () => {
+          dom.chipEmqx.className = 'hw-chip is-wait';
+          dom.valEmqx.textContent = 'RECONNECT';
+        });
 
-            // Sinkronkan slider kecepatan jika diubah dari HP lain
-            if (typeof ctrl.speed === 'number' && ctrl.speed !== state.pwmSpeed) {
-              setPwmSpeed(ctrl.speed, false);
-            }
+        mqttClient.on('offline', () => {
+          dom.chipEmqx.className = 'hw-chip is-off';
+          dom.valEmqx.textContent = 'OFFLINE';
+          setConnectionState('OFFLINE');
+        });
 
-            // Sinkronkan status arah navigasi di badge kiri
-            if (typeof ctrl.dir === 'string') {
-              if (ctrl.dir === 'STOP') {
-                dom.navStateBadge.textContent = 'STOP';
-                dom.navStateBadge.style.color = 'var(--emerald)';
-              } else {
-                dom.navStateBadge.textContent = `${ctrl.dir} @ ${state.pwmSpeed}`;
-                dom.navStateBadge.style.color = 'var(--cyan)';
-              }
-            }
+        mqttClient.on('error', () => {
+          dom.chipEmqx.className = 'hw-chip is-off';
+          dom.valEmqx.textContent = 'ERROR';
+        });
 
-            // Tampilkan baris System Log baru yang ditekan dari HP / Laptop lain
-            if (ctrl.log_id && ctrl.log_id !== state.lastSeenLogId) {
-              if (state.lastSeenLogId === null) {
-                state.lastSeenLogId = ctrl.log_id;
-              } else {
-                state.lastSeenLogId = ctrl.log_id;
-                renderLogLine(
-                  ctrl.log_cls || 'gerak',
-                  ctrl.log_tag || 'SYNC',
-                  ctrl.log_msg || '',
-                  Boolean(ctrl.log_alert),
-                  ctrl.log_ts || null
-                );
-              }
-            }
-          })
-          .catch(() => {});
-      }
-
-      // POLLING TELEMETRI + DETEKSI HEARTBEAT UPTIME ESP32 & KOMPONEN LEPAS
-      function syncTelemetry() {
-        fetch(`${FIREBASE_TIM_URL}/telemetry.json?t=${Date.now()}`, { cache: 'no-store' })
-          .then((res) => res.json())
-          .then((data) => {
-            if (!data || typeof data.uptime === 'undefined' || data.online === false) {
+        mqttClient.on('message', (topic, payload) => {
+          try {
+            const msgStr = payload.toString();
+            if (topic === TOPIC_STATUS && msgStr === 'OFFLINE') {
               setConnectionState('OFFLINE');
               return;
             }
-
-            const marker = data.last_seen_ms !== undefined ? data.last_seen_ms : data.uptime;
-
-            if (state.lastEspUptime === null) {
-              state.lastEspUptime = marker;
-              state.lastHeartbeatTime = Date.now();
-              setConnectionState('LIVE');
-            } else if (marker !== state.lastEspUptime) {
-              state.lastEspUptime = marker;
-              state.lastHeartbeatTime = Date.now();
-              setConnectionState('LIVE');
-            } else if (Date.now() - state.lastHeartbeatTime > HEARTBEAT_TIMEOUT_MS) {
-              setConnectionState('OFFLINE');
+            const parsed = JSON.parse(msgStr);
+            if (topic === TOPIC_TELEMETRY) {
+              handleTelemetry(parsed);
+            } else if (topic === TOPIC_CONTROL) {
+              handleSharedControl(parsed);
             }
-
-            if (state.connState !== 'LIVE') return;
-
-            dom.valWifi.textContent = data.ip || 'ONLINE';
-            dom.chipRssi.className = 'hw-chip is-on';
-            dom.valRssi.textContent = `${data.rssi ?? '--'} dBm`;
-
-            const mlxOk = Boolean(data.mlx_ok);
-            const rtcOk = Boolean(data.rtc_ok);
-            const sdOk = Boolean(data.sd_ok);
-
-            dom.valMlx.textContent = mlxOk ? 'ON' : 'OFF';
-            dom.chipMlx.className = mlxOk ? 'hw-chip is-on' : 'hw-chip is-off';
-            if (state.prevMlxOk !== null && state.prevMlxOk !== mlxOk) {
-              renderLogLine(mlxOk ? 'hw' : 'baterai', 'MLX90614', mlxOk ? 'Sensor MLX90614 terpasang (ON).' : 'Sensor MLX90614 dilepas (OFF)!', !mlxOk);
-            }
-            state.prevMlxOk = mlxOk;
-
-            dom.valRtc.textContent = rtcOk ? 'ON' : 'OFF';
-            dom.chipRtc.className = rtcOk ? 'hw-chip is-on' : 'hw-chip is-off';
-            if (state.prevRtcOk !== null && state.prevRtcOk !== rtcOk) {
-              renderLogLine(rtcOk ? 'hw' : 'baterai', 'RTC', rtcOk ? 'RTC DS3231 terpasang (ON).' : 'RTC DS3231 dilepas (OFF)!', !rtcOk);
-            }
-            state.prevRtcOk = rtcOk;
-
-            dom.valSd.textContent = sdOk ? 'REC' : 'OFF';
-            dom.chipSd.className = sdOk ? 'hw-chip is-on' : 'hw-chip is-off';
-            if (state.prevSdOk !== null && state.prevSdOk !== sdOk) {
-              renderLogLine(sdOk ? 'hw' : 'baterai', 'SD', sdOk ? 'MicroSD siap merekam (REC).' : 'MicroSD dilepas / tidak terbaca (OFF)!', !sdOk);
-            }
-            state.prevSdOk = sdOk;
-
-            if (mlxOk && typeof data.amb === 'number') {
-              dom.ambTempVal.textContent = `${data.amb.toFixed(1)}°C`;
-            } else {
-              dom.ambTempVal.textContent = 'ERR';
-            }
-
-            if (mlxOk && typeof data.obj === 'number') {
-              dom.objTempVal.textContent = `${data.obj.toFixed(1)}°C`;
-              const isHot = Boolean(data.hot_spot) || data.obj >= 45.0;
-              dom.objTempVal.classList.toggle('is-hot', isHot);
-              dom.hyperIsland.classList.toggle('hot-alert', isHot);
-              if (isHot && !state.prevHotSpot) renderLogLine('baterai', 'HOTSPOT', `Titik panas terdeteksi (${data.obj.toFixed(1)}°C)!`, true);
-              state.prevHotSpot = isHot;
-            } else {
-              dom.objTempVal.textContent = 'ERR';
-              dom.objTempVal.classList.remove('is-hot');
-              dom.hyperIsland.classList.remove('hot-alert');
-            }
-
-            if (rtcOk && typeof data.rtc === 'string' && data.rtc.includes(' ')) {
-              const [tgl, jam] = data.rtc.split(' ');
-              dom.rtcDateVal.textContent = tgl;
-              dom.rtcClockVal.textContent = jam;
-            } else if (!rtcOk) {
-              dom.rtcClockVal.textContent = 'RTC OFF';
-            }
-
-            if (typeof data.bat_pct === 'number' && typeof data.bat_v === 'number') {
-              dom.batFillBar.style.width = `${data.bat_pct}%`;
-              dom.batReadout.textContent = `${data.bat_pct}% (${data.bat_v.toFixed(1)}V)`;
-            }
-
-            if (typeof data.arm_angle === 'number') {
-              dom.servoAngleText.textContent = `${data.arm_angle}°`;
-              dom.servoFillBar.style.width = `${(data.arm_angle / 180) * 100}%`;
-            }
-
-            if (typeof data.grip_force === 'number') {
-              state.gripForce = data.grip_force;
-              renderForceMeter();
-              const isClosed = data.grip_state === 'CLOSE';
-              dom.jawBadge.textContent = isClosed ? 'TERTUTUP' : 'TERBUKA';
-              dom.jawBadge.classList.toggle('is-closed', isClosed);
-            }
-
-            state.csvRows.push(`${data.rtc || ''},${data.amb || 0},${data.obj || 0},${data.bat_v || 0},${data.bat_pct || 0}`);
-            dom.csvCountVal.textContent = state.csvRows.length - 1;
-          })
-          .catch(() => {
-            setConnectionState('OFFLINE');
-          });
+          } catch (e) {
+            // Abaikan paket non-JSON
+          }
+        });
       }
 
       function evaluateOrientation() {
@@ -907,18 +1152,14 @@
         applyZoom(state.zoomScale);
         evaluateOrientation();
         renderForceMeter();
-        renderLogLine('hw', 'NEXUS', 'Dashboard Cloud Team NEXUS aktif. Memeriksa koneksi ESP32 & Firebase...');
-        checkFirebaseDosenStatus();
-        syncTelemetry();
-        syncSharedControl();
+        initMqtt();
+
+        // Watchdog deteksi jika ESP32 tiba-tiba mati tanpa sempat kirim LWT
         setInterval(() => {
-          syncTelemetry();
-          syncSharedControl();
           if (state.connState === 'LIVE' && Date.now() - state.lastHeartbeatTime > HEARTBEAT_TIMEOUT_MS) {
             setConnectionState('OFFLINE');
           }
         }, 500);
-        setInterval(checkFirebaseDosenStatus, 3000);
       });
     })();
   </script>
