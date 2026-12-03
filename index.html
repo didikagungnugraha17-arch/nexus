@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#050811" />
   <title>MECH-OS // TEAM NEXUS (PS Controller Edition)</title>
-  <!-- Library MQTT.js untuk koneksi WebSocket ke Broker EMQX -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
@@ -64,16 +63,166 @@
       touch-action: manipulation;
     }
 
+    /* ================= LAYAR KUNCI SANDI AWAL ================= */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background:
+        radial-gradient(ellipse at 50% 20%, rgba(0, 240, 255, 0.16) 0%, transparent 58%),
+        rgba(5, 8, 17, 0.99);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+
+    .lock-screen.unlocked {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 348px;
+      background: linear-gradient(165deg, rgba(17, 27, 48, 0.96) 0%, rgba(8, 13, 25, 0.98) 100%);
+      border: 1.5px solid var(--cyan-border);
+      border-radius: 20px;
+      padding: 20px 18px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.85), 0 0 24px rgba(0, 240, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      text-align: center;
+    }
+
+    .lock-badge {
+      align-self: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--cyan-dim);
+      border: 1px solid var(--cyan-border);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .lock-title {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: var(--text-main);
+    }
+
+    .lock-desc {
+      font-size: 11px;
+      color: var(--text-sub);
+      line-height: 1.4;
+    }
+
+    .broker-gate-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(4, 7, 15, 0.9);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+    }
+
+    .gate-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--text-dim);
+    }
+    .gate-dot.wait { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .gate-dot.ok   { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .gate-dot.err  { background: var(--crimson); box-shadow: 0 0 8px var(--crimson); }
+
+    .lock-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(4, 7, 15, 0.95);
+      border: 1.5px solid rgba(0, 240, 255, 0.35);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.25em;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .lock-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+    }
+
+    .lock-input.shake {
+      border-color: var(--crimson);
+      color: var(--crimson);
+      animation: shakeX 0.28s ease;
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .btn-unlock {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 11px;
+      background: linear-gradient(90deg, #00b8d4 0%, var(--cyan) 100%);
+      border: none;
+      color: #031018;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 240, 255, 0.28);
+    }
+
+    .btn-unlock:active {
+      transform: scale(0.98);
+    }
+
+    .lock-err {
+      min-height: 14px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #fca5a5;
+    }
+
     .cockpit-shell {
       width: 100%;
       height: 100%;
-      display: flex;
+      display: none;
       flex-direction: column;
       padding: 5px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
       gap: 5px;
       transform-origin: top center;
       transition: transform 0.12s ease, width 0.12s ease, height 0.12s ease;
       margin: 0 auto;
+    }
+
+    .cockpit-shell.is-open {
+      display: flex;
     }
 
     .mono { font-family: var(--font-mono); font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -145,7 +294,7 @@
     }
     .btn-zoom:active { background: var(--cyan); color: #031018; }
 
-    /* ================= BODI STIK PLAYSTATION (SIMETRIS KIRI - TENGAH - KANAN) ================= */
+    /* ================= BODI STIK PLAYSTATION ================= */
     .ps-controller-body {
       flex: 1;
       min-height: 0;
@@ -166,9 +315,7 @@
       flex-direction: column;
       justify-content: space-between;
       min-height: 0;
-      box-shadow:
-        inset 0 1px 16px rgba(0, 240, 255, 0.10),
-        0 10px 28px rgba(0, 0, 0, 0.65);
+      box-shadow: inset 0 1px 16px rgba(0, 240, 255, 0.10), 0 10px 28px rgba(0, 0, 0, 0.65);
     }
 
     .ps-touchpad-center {
@@ -181,9 +328,7 @@
       flex-direction: column;
       justify-content: space-between;
       min-height: 0;
-      box-shadow:
-        0 0 22px rgba(0, 240, 255, 0.14),
-        inset 0 6px 18px rgba(0, 240, 255, 0.08);
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.14), inset 0 6px 18px rgba(0, 240, 255, 0.08);
     }
 
     .ps-grip-right {
@@ -195,9 +340,7 @@
       flex-direction: column;
       justify-content: space-between;
       min-height: 0;
-      box-shadow:
-        inset 0 1px 16px rgba(168, 85, 247, 0.10),
-        0 10px 28px rgba(0, 0, 0, 0.65);
+      box-shadow: inset 0 1px 16px rgba(168, 85, 247, 0.10), 0 10px 28px rgba(0, 0, 0, 0.65);
     }
 
     .card-head {
@@ -211,53 +354,21 @@
     .card-title { font-size: 9.8px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cyan); display: flex; align-items: center; gap: 5px; }
     .pip { width: 6px; height: 6px; border-radius: 1.5px; background: var(--cyan); }
 
-    /* ================= D-PAD SILANG PLAYSTATION (KIRI) ================= */
-    .dpad-stage {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      padding: 2px 0;
-    }
-
+    .dpad-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; padding: 2px 0; }
     .ps-dpad-ring {
-      width: min(182px, 92%);
-      height: min(160px, 96%);
-      border-radius: 50%;
+      width: min(182px, 92%); height: min(160px, 96%); border-radius: 50%;
       background: radial-gradient(circle, rgba(22, 34, 60, 0.92) 0%, rgba(7, 11, 22, 0.96) 72%);
       border: 1.5px solid rgba(0, 240, 255, 0.24);
       box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 240, 255, 0.08);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 8px;
+      display: flex; align-items: center; justify-content: center; padding: 8px;
     }
-
-    .dpad-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      gap: 4px;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-    }
+    .dpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 4px; width: 100%; height: 100%; touch-action: none; }
 
     .btn-dir {
       background: linear-gradient(180deg, #1e2d4a 0%, #0e1627 100%);
-      border: 1.5px solid rgba(0, 240, 255, 0.35);
-      color: var(--text-main);
-      font-size: 9px;
-      font-weight: 800;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 1px;
-      cursor: pointer;
-      touch-action: none;
+      border: 1.5px solid rgba(0, 240, 255, 0.35); color: var(--text-main);
+      font-size: 9px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 1px; cursor: pointer; touch-action: none;
       box-shadow: 0 3px 6px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.12);
       transition: transform 0.06s ease, background 0.08s ease;
     }
@@ -265,131 +376,53 @@
     .btn-dir[data-dir="BAWAH"] { border-radius: 4px 4px 10px 10px; }
     .btn-dir[data-dir="KIRI"]  { border-radius: 10px 4px 4px 10px; }
     .btn-dir[data-dir="KANAN"] { border-radius: 4px 10px 10px 4px; }
-
     .btn-dir svg { width: 13px; height: 13px; stroke-width: 2.8; }
-    .btn-dir.active, .btn-dir:active {
-      background: var(--cyan);
-      border-color: #ffffff;
-      color: #031018;
-      transform: scale(0.95);
-      box-shadow: 0 0 14px var(--cyan);
-    }
+    .btn-dir.active, .btn-dir:active { background: var(--cyan); border-color: #ffffff; color: #031018; transform: scale(0.95); box-shadow: 0 0 14px var(--cyan); }
 
-    .btn-stop {
-      background: radial-gradient(circle, rgba(239, 68, 68, 0.42) 0%, rgba(127, 29, 29, 0.85) 100%);
-      border-color: var(--crimson-border);
-      color: #fecaca;
-      border-radius: 50%;
-    }
-    .btn-stop.active, .btn-stop:active {
-      background: var(--crimson);
-      color: #ffffff;
-      box-shadow: 0 0 14px var(--crimson);
-    }
+    .btn-stop { background: radial-gradient(circle, rgba(239, 68, 68, 0.42) 0%, rgba(127, 29, 29, 0.85) 100%); border-color: var(--crimson-border); color: #fecaca; border-radius: 50%; }
+    .btn-stop.active, .btn-stop:active { background: var(--crimson); color: #ffffff; box-shadow: 0 0 14px var(--crimson); }
 
-    /* ================= TOMBOL FACE BUTTONS PS (TENGAH KANAN, UKURAN SAMA DENGAN KIRI) ================= */
-    .rpad-center-stage {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      padding: 2px 0;
-    }
-
+    .rpad-center-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; padding: 2px 0; }
     .ps-diamond-ring {
-      width: min(182px, 92%);
-      height: min(160px, 96%);
-      border-radius: 50%;
+      width: min(182px, 92%); height: min(160px, 96%); border-radius: 50%;
       background: radial-gradient(circle, rgba(24, 32, 56, 0.95) 0%, rgba(8, 12, 23, 0.98) 72%);
       border: 1.5px solid rgba(168, 85, 247, 0.30);
       box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.85), 0 0 14px rgba(168, 85, 247, 0.10);
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      padding: 8px;
-      gap: 4px;
+      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 8px; gap: 4px;
     }
 
     .ps-face-btn {
-      border-radius: 50%;
-      background: linear-gradient(180deg, #212b46 0%, #101626 100%);
-      border: 1.5px solid rgba(255, 255, 255, 0.24);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      touch-action: none;
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.14);
-      transition: transform 0.06s ease, box-shadow 0.08s ease, background 0.08s ease;
-      padding: 0;
+      border-radius: 50%; background: linear-gradient(180deg, #212b46 0%, #101626 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.24); display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: none; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      transition: transform 0.06s ease, box-shadow 0.08s ease, background 0.08s ease; padding: 0;
     }
-    .ps-face-btn .ps-sym {
-      font-size: 14px;
-      font-weight: 900;
-      line-height: 1;
-    }
-    .ps-face-btn .ps-lbl {
-      font-size: 7.5px;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      color: var(--text-sub);
-      margin-top: 1.5px;
-    }
+    .ps-face-btn .ps-sym { font-size: 14px; font-weight: 900; line-height: 1; }
+    .ps-face-btn .ps-lbl { font-size: 7.5px; font-weight: 800; letter-spacing: 0.03em; color: var(--text-sub); margin-top: 1.5px; }
 
-    .ps-center-angle {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      border-radius: 50%;
-      background: rgba(5, 8, 17, 0.88);
-      border: 1px solid rgba(0, 240, 255, 0.25);
-      pointer-events: none;
-    }
+    .ps-center-angle { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: rgba(5, 8, 17, 0.88); border: 1px solid rgba(0, 240, 255, 0.25); pointer-events: none; }
 
     .ps-btn-triangle { border-color: rgba(52, 211, 153, 0.55); }
     .ps-btn-triangle .ps-sym { color: var(--ps-triangle); }
-    .ps-btn-triangle:active, .ps-btn-triangle.is-held {
-      background: var(--ps-triangle); color: #04130d; box-shadow: 0 0 16px var(--ps-triangle); transform: scale(0.94);
-    }
-    .ps-btn-triangle:active .ps-sym, .ps-btn-triangle.is-held .ps-sym,
-    .ps-btn-triangle:active .ps-lbl, .ps-btn-triangle.is-held .ps-lbl { color: #04130d; }
+    .ps-btn-triangle:active, .ps-btn-triangle.is-held { background: var(--ps-triangle); color: #04130d; box-shadow: 0 0 16px var(--ps-triangle); transform: scale(0.94); }
+    .ps-btn-triangle:active .ps-sym, .ps-btn-triangle.is-held .ps-sym, .ps-btn-triangle:active .ps-lbl, .ps-btn-triangle.is-held .ps-lbl { color: #04130d; }
 
     .ps-btn-cross { border-color: rgba(96, 165, 250, 0.55); }
     .ps-btn-cross .ps-sym { color: var(--ps-cross); }
-    .ps-btn-cross:active, .ps-btn-cross.is-held {
-      background: var(--ps-cross); color: #051124; box-shadow: 0 0 16px var(--ps-cross); transform: scale(0.94);
-    }
-    .ps-btn-cross:active .ps-sym, .ps-btn-cross.is-held .ps-sym,
-    .ps-btn-cross:active .ps-lbl, .ps-btn-cross.is-held .ps-lbl { color: #051124; }
+    .ps-btn-cross:active, .ps-btn-cross.is-held { background: var(--ps-cross); color: #051124; box-shadow: 0 0 16px var(--ps-cross); transform: scale(0.94); }
+    .ps-btn-cross:active .ps-sym, .ps-btn-cross.is-held .ps-sym, .ps-btn-cross:active .ps-lbl, .ps-btn-cross.is-held .ps-lbl { color: #051124; }
 
     .ps-btn-square { border-color: rgba(244, 114, 182, 0.55); }
     .ps-btn-square .ps-sym { color: var(--ps-square); }
-    .ps-btn-square:active, .ps-btn-square.is-held {
-      background: var(--ps-square); color: #240515; box-shadow: 0 0 16px var(--ps-square); transform: scale(0.94);
-    }
-    .ps-btn-square:active .ps-sym, .ps-btn-square.is-held .ps-sym,
-    .ps-btn-square:active .ps-lbl, .ps-btn-square.is-held .ps-lbl { color: #240515; }
+    .ps-btn-square:active, .ps-btn-square.is-held { background: var(--ps-square); color: #240515; box-shadow: 0 0 16px var(--ps-square); transform: scale(0.94); }
+    .ps-btn-square:active .ps-sym, .ps-btn-square.is-held .ps-sym, .ps-btn-square:active .ps-lbl, .ps-btn-square.is-held .ps-lbl { color: #240515; }
 
     .ps-btn-circle { border-color: rgba(248, 113, 113, 0.55); }
     .ps-btn-circle .ps-sym { color: var(--ps-circle); }
-    .ps-btn-circle:active, .ps-btn-circle.is-held {
-      background: var(--ps-circle); color: #260606; box-shadow: 0 0 16px var(--ps-circle); transform: scale(0.94);
-    }
-    .ps-btn-circle:active .ps-sym, .ps-btn-circle.is-held .ps-sym,
-    .ps-btn-circle:active .ps-lbl, .ps-btn-circle.is-held .ps-lbl { color: #260606; }
+    .ps-btn-circle:active, .ps-btn-circle.is-held { background: var(--ps-circle); color: #260606; box-shadow: 0 0 16px var(--ps-circle); transform: scale(0.94); }
+    .ps-btn-circle:active .ps-sym, .ps-btn-circle.is-held .ps-sym, .ps-btn-circle:active .ps-lbl, .ps-btn-circle.is-held .ps-lbl { color: #260606; }
 
-    /* ================= KOMPONEN PENDUKUNG ================= */
-    .rpad-bottom-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-
+    .rpad-bottom-stack { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
     .sub-box { background: var(--bg-sub); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 5px 8px; display: flex; flex-direction: column; gap: 3.5px; flex-shrink: 0; }
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
     .sub-label { font-size: 9px; font-weight: 800; letter-spacing: 0.05em; color: var(--text-sub); text-transform: uppercase; }
@@ -435,6 +468,36 @@
   </style>
 </head>
 <body>
+
+  <!-- LAYAR KUNCI SANDI + CEK KONEKSI BROKER SAAT FILE/LINK DIBUKA -->
+  <div id="lockScreen" class="lock-screen">
+    <form id="lockForm" class="lock-card" autocomplete="off">
+      <div class="lock-badge">TEAM NEXUS // KEY GATE</div>
+      <h1 class="lock-title">MASUKKAN SANDI</h1>
+      <p class="lock-desc">Masukkan sandi untuk membuka dashboard dan menguji koneksi ke broker EMQX.</p>
+
+      <div class="broker-gate-box">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span id="gateDot" class="gate-dot"></span>
+          <span style="color:var(--text-sub);">BROKER EMQX</span>
+        </div>
+        <span id="gateBrokerText" style="color:var(--text-dim);">MENUNGGU SANDI</span>
+      </div>
+
+      <input
+        type="password"
+        id="passcodeInput"
+        class="lock-input"
+        inputmode="numeric"
+        maxlength="16"
+        placeholder="••••••••"
+        autofocus
+        required
+      />
+      <div id="lockErrMsg" class="lock-err"></div>
+      <button type="submit" id="btnUnlock" class="btn-unlock">CEK BROKER &amp; BUKA</button>
+    </form>
+  </div>
 
   <div id="portraitGuard" class="portrait-guard">
     <h2 style="font-size: 16px; font-weight: 800; color: var(--cyan);">PUTAR HP KE MODE LANDSCAPE</h2>
@@ -491,9 +554,7 @@
       </div>
     </header>
 
-    <!-- BODI STIK PLAYSTATION (GRIP KIRI - TOUCHPAD LOG - GRIP KANAN) -->
     <main class="ps-controller-body">
-      <!-- GRIP KIRI: D-PAD SILANG PS & PWM SPEED -->
       <section class="ps-grip-left">
         <div class="card-head">
           <div class="card-title"><span class="pip"></span>L-Pad // Navigasi</div>
@@ -548,7 +609,6 @@
         </div>
       </section>
 
-      <!-- TOUCHPAD TENGAH: SYSTEM LOG REAL-TIME -->
       <section class="ps-touchpad-center">
         <div class="card-head">
           <div class="card-title"><span class="pip" style="background: var(--emerald);"></span>Touchpad // Log</div>
@@ -557,14 +617,12 @@
         <div id="logTerminal" class="log-terminal"></div>
       </section>
 
-      <!-- GRIP KANAN: TOMBOL △ ✕ ▢ ○ SERVO DI TENGAH SIMETRIS & KEKUATAN CAPIT + MCC -->
       <section class="ps-grip-right">
         <div class="card-head">
           <div class="card-title"><span class="pip" style="background: var(--violet);"></span>R-Pad // Servo &amp; Capit</div>
           <span id="jawBadge" class="jaw-badge">TERBUKA</span>
         </div>
 
-        <!-- POSISI TENGAH KANAN: RING TOMBOL PS (UKURAN SAMA PERSIS DENGAN D-PAD KIRI) -->
         <div class="rpad-center-stage">
           <div class="ps-diamond-ring">
             <div></div>
@@ -596,7 +654,6 @@
           </div>
         </div>
 
-        <!-- PANEL BAWAH KANAN: BAR SERVO, KEKUATAN CAPIT & NOTIFIKASI MCC -->
         <div class="rpad-bottom-stack">
           <div class="sub-box">
             <div class="servo-track"><div id="servoFillBar" class="servo-fill" style="width: 50%;"></div></div>
@@ -631,7 +688,8 @@
     (function () {
       'use strict';
 
-      // KONFIGURASI BROKER EMQX (TERKUNCI SANDI 12080517)
+      // KEY AKSES & KONFIGURASI BROKER EMQX
+      const ACCESS_KEY = '12080517';
       const EMQX_BROKER_URL = 'wss://broker.emqx.io:8084/mqtt';
       const TOPIC_CONTROL   = 'nexus/nx27_12080517/control';
       const TOPIC_TELEMETRY = 'nexus/nx27_12080517/telemetry';
@@ -639,6 +697,7 @@
 
       const DEVICE_ID = 'web_nexus_' + Math.random().toString(36).substring(2, 8);
       let mqttClient = null;
+      let isAuthenticated = false;
 
       const state = {
         pwmSpeed: 180,
@@ -662,6 +721,13 @@
       const HEARTBEAT_TIMEOUT_MS = 3500;
 
       const dom = {
+        lockScreen: document.getElementById('lockScreen'),
+        lockForm: document.getElementById('lockForm'),
+        gateDot: document.getElementById('gateDot'),
+        gateBrokerText: document.getElementById('gateBrokerText'),
+        passcodeInput: document.getElementById('passcodeInput'),
+        lockErrMsg: document.getElementById('lockErrMsg'),
+        btnUnlock: document.getElementById('btnUnlock'),
         cockpitShell: document.getElementById('cockpitShell'),
         portraitGuard: document.getElementById('portraitGuard'),
         btnBypassPortrait: document.getElementById('btnBypassPortrait'),
@@ -706,6 +772,41 @@
         btnForceSub: document.getElementById('btnForceSub'),
         btnForceAdd: document.getElementById('btnForceAdd')
       };
+
+      function setGateBrokerStatus(mode, label) {
+        dom.gateDot.className = 'gate-dot ' + mode;
+        dom.gateBrokerText.textContent = label;
+        if (mode === 'ok') dom.gateBrokerText.style.color = 'var(--emerald)';
+        else if (mode === 'wait') dom.gateBrokerText.style.color = 'var(--amber)';
+        else if (mode === 'err') dom.gateBrokerText.style.color = 'var(--crimson)';
+        else dom.gateBrokerText.style.color = 'var(--text-dim)';
+      }
+
+      function enterDashboard() {
+        dom.lockScreen.classList.add('unlocked');
+        dom.cockpitShell.classList.add('is-open');
+        evaluateOrientation();
+      }
+
+      dom.lockForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entered = dom.passcodeInput.value.trim();
+        if (entered !== ACCESS_KEY) {
+          dom.lockErrMsg.textContent = 'Key salah! Masukkan sandi yang benar.';
+          dom.passcodeInput.classList.remove('shake');
+          void dom.passcodeInput.offsetWidth;
+          dom.passcodeInput.classList.add('shake');
+          dom.passcodeInput.value = '';
+          dom.passcodeInput.focus();
+          return;
+        }
+
+        isAuthenticated = true;
+        dom.lockErrMsg.textContent = '';
+        dom.btnUnlock.disabled = true;
+        setGateBrokerStatus('wait', 'MENGHUBUNGKAN...');
+        initMqttAndVerifyBroker();
+      });
 
       function applyZoom(val) {
         const clamped = Math.min(1.25, Math.max(0.75, Number(val.toFixed(2))));
@@ -789,10 +890,11 @@
       }
 
       function sendMqttControl(payloadObj, logMeta = null) {
+        if (!isAuthenticated) return;
         dom.hyperIsland.classList.add('tx-flash');
         setTimeout(() => dom.hyperIsland.classList.remove('tx-flash'), 100);
 
-        const bodyObj = Object.assign({ sender: DEVICE_ID }, payloadObj, logMeta || {});
+        const bodyObj = Object.assign({ key: ACCESS_KEY, sender: DEVICE_ID }, payloadObj, logMeta || {});
         if (mqttClient && mqttClient.connected) {
           mqttClient.publish(TOPIC_CONTROL, JSON.stringify(bodyObj), { qos: 0 });
         } else {
@@ -800,7 +902,6 @@
         }
       }
 
-      // D-PAD NAVIGASI
       document.querySelectorAll('.btn-dir').forEach((btn) => {
         const dir = btn.dataset.dir;
         let ptrId = null;
@@ -839,7 +940,6 @@
         btn.addEventListener('pointercancel', onUp);
       });
 
-      // PWM SPEED
       function setPwmSpeed(val, commit = true) {
         const clamped = Math.max(0, Math.min(255, Math.round(Number(val) || 0)));
         state.pwmSpeed = clamped;
@@ -858,7 +958,6 @@
       dom.btnSpeedPlus.addEventListener('click', () => setPwmSpeed(state.pwmSpeed + 15, true));
       document.querySelectorAll('.speed-preset').forEach((b) => b.addEventListener('click', () => setPwmSpeed(Number(b.dataset.speed), true)));
 
-      // KONTROL SERVO LENGAN & CAPIT (TEKAN PERLAHAN / TAHAN)
       function bindHold(btn, fieldKey, holdVal, label, tagClass, tagName) {
         let ptrId = null;
         let downTime = 0;
@@ -903,7 +1002,6 @@
       bindHold(dom.btnGripOpen, 'grip_hold', 1, 'Capit BUKA', 'capit', 'SERVO1');
       bindHold(dom.btnGripClose, 'grip_hold', -1, 'Capit TUTUP', 'capit', 'SERVO1');
 
-      // METER KEKUATAN CAPIT
       for (let i = 0; i < 10; i++) {
         const cell = document.createElement('div');
         cell.className = 'seg-cell';
@@ -932,7 +1030,6 @@
       dom.btnForceAdd.addEventListener('click', () => setGripForce(state.gripForce + 10));
       document.querySelectorAll('.force-preset').forEach((b) => b.addEventListener('click', () => setGripForce(Number(b.dataset.force))));
 
-      // TOMBOL LAPOR CHECKPOINT MCC JURI
       document.querySelectorAll('.btn-mcc').forEach((btn) => {
         btn.addEventListener('click', () => {
           const eventName = btn.dataset.mcc;
@@ -943,7 +1040,6 @@
         });
       });
 
-      // DOWNLOAD CSV
       dom.btnDownloadCsv.addEventListener('click', () => {
         const blob = new Blob([state.csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
@@ -956,7 +1052,6 @@
 
       dom.btnClearLog.addEventListener('click', () => { dom.logTerminal.innerHTML = ''; });
 
-      // PROSES PESAN SINKRONISASI KONTROL DARI PERANGKAT LAIN
       function handleSharedControl(ctrl) {
         if (!ctrl || ctrl.sender === DEVICE_ID) return;
 
@@ -986,7 +1081,6 @@
         }
       }
 
-      // PROSES DATA TELEMETRI REAL-TIME DARI ESP32
       function handleTelemetry(data) {
         if (!data || data.online === false) {
           setConnectionState('OFFLINE');
@@ -1089,9 +1183,15 @@
         dom.csvCountVal.textContent = state.csvRows.length - 1;
       }
 
-      // INISIALISASI KONEKSI BROKER EMQX
-      function initMqtt() {
-        renderLogLine('hw', 'EMQX', 'Menghubungkan ke broker.emqx.io (WSS)...');
+      function initMqttAndVerifyBroker() {
+        let enteredOnce = false;
+        const gateTimer = setTimeout(() => {
+          if (!enteredOnce && isAuthenticated) {
+            setGateBrokerStatus('err', 'TIMEOUT / GAGAL');
+            dom.lockErrMsg.textContent = 'Broker EMQX belum merespons. Cek koneksi internet lalu coba lagi.';
+            dom.btnUnlock.disabled = false;
+          }
+        }, 6000);
 
         mqttClient = mqtt.connect(EMQX_BROKER_URL, {
           clientId: DEVICE_ID,
@@ -1101,15 +1201,21 @@
         });
 
         mqttClient.on('connect', () => {
+          clearTimeout(gateTimer);
+          setGateBrokerStatus('ok', 'TERHUBUNG (WSS)');
           dom.chipEmqx.className = 'hw-chip is-on';
           dom.valEmqx.textContent = 'CONNECTED';
-          renderLogLine('hw', 'EMQX', 'Terhubung ke Broker EMQX! Jalur terenkripsi sandi tim.');
 
           mqttClient.subscribe([TOPIC_TELEMETRY, TOPIC_CONTROL, TOPIC_STATUS], (err) => {
             if (!err) {
-              renderLogLine('hw', 'EMQX', 'Siap! Menunggu paket telemetri dari ESP32...');
+              renderLogLine('hw', 'EMQX', 'Terhubung ke broker.emqx.io! Menunggu telemetri ESP32...');
             }
           });
+
+          if (!enteredOnce) {
+            enteredOnce = true;
+            setTimeout(() => enterDashboard(), 350);
+          }
         });
 
         mqttClient.on('reconnect', () => {
@@ -1120,15 +1226,22 @@
         mqttClient.on('offline', () => {
           dom.chipEmqx.className = 'hw-chip is-off';
           dom.valEmqx.textContent = 'OFFLINE';
-          setConnectionState('OFFLINE');
+          if (isAuthenticated) setConnectionState('OFFLINE');
         });
 
         mqttClient.on('error', () => {
+          clearTimeout(gateTimer);
           dom.chipEmqx.className = 'hw-chip is-off';
           dom.valEmqx.textContent = 'ERROR';
+          if (!enteredOnce && isAuthenticated) {
+            setGateBrokerStatus('err', 'ERROR KONEKSI');
+            dom.lockErrMsg.textContent = 'Gagal terhubung ke broker EMQX.';
+            dom.btnUnlock.disabled = false;
+          }
         });
 
         mqttClient.on('message', (topic, payload) => {
+          if (!isAuthenticated) return;
           try {
             const msgStr = payload.toString();
             if (topic === TOPIC_STATUS && msgStr === 'OFFLINE') {
@@ -1148,6 +1261,10 @@
       }
 
       function evaluateOrientation() {
+        if (!isAuthenticated) {
+          dom.portraitGuard.classList.remove('show');
+          return;
+        }
         const isPortrait = window.innerHeight > window.innerWidth;
         dom.portraitGuard.classList.toggle('show', isPortrait && !state.portraitBypassed);
       }
@@ -1156,12 +1273,11 @@
       window.addEventListener('resize', evaluateOrientation);
       window.addEventListener('DOMContentLoaded', () => {
         applyZoom(state.zoomScale);
-        evaluateOrientation();
         renderForceMeter();
-        initMqtt();
+        dom.passcodeInput.focus();
 
         setInterval(() => {
-          if (state.connState === 'LIVE' && Date.now() - state.lastHeartbeatTime > HEARTBEAT_TIMEOUT_MS) {
+          if (isAuthenticated && state.connState === 'LIVE' && Date.now() - state.lastHeartbeatTime > HEARTBEAT_TIMEOUT_MS) {
             setConnectionState('OFFLINE');
           }
         }, 500);
