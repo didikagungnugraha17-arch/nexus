@@ -300,39 +300,40 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 2px 0;
+      padding: 4px 0;
       overflow: hidden;
     }
 
     .ps-dpad-ring {
-      width: 228px;
-      height: 228px;
+      width: 310px;
+      height: 310px;
       aspect-ratio: 1 / 1;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(22, 34, 60, 0.95) 0%, rgba(7, 11, 22, 0.99) 74%);
       border: 1.5px solid rgba(0, 240, 255, 0.34);
-      box-shadow: inset 0 3px 16px rgba(0, 0, 0, 0.85), 0 0 20px rgba(0, 240, 255, 0.13);
-      display: flex; align-items: center; justify-content: center; padding: 8px;
+      box-shadow: inset 0 3px 16px rgba(0, 0, 0, 0.85), 0 0 22px rgba(0, 240, 255, 0.15);
+      display: flex; align-items: center; justify-content: center; padding: 11px;
+      flex-shrink: 0;
     }
 
     .dpad-grid {
       display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
-      gap: 6px; width: 100%; height: 100%; touch-action: none;
+      gap: 8px; width: 100%; height: 100%; touch-action: none;
     }
 
     .btn-dir {
       background: linear-gradient(180deg, #213252 0%, #0e1627 100%);
       border: 1.5px solid rgba(0, 240, 255, 0.44); color: var(--text-main);
-      font-size: 10px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 2px; cursor: pointer; touch-action: none; min-width: 0; min-height: 0;
+      font-size: 11.5px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; cursor: pointer; touch-action: none; min-width: 0; min-height: 0;
       box-shadow: 0 4px 8px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.16);
       transition: transform 0.06s ease, background 0.08s ease;
     }
-    .btn-dir[data-dir="ATAS"]  { border-radius: 12px 12px 5px 5px; }
-    .btn-dir[data-dir="BAWAH"] { border-radius: 5px 5px 12px 12px; }
-    .btn-dir[data-dir="KIRI"]  { border-radius: 12px 5px 5px 12px; }
-    .btn-dir[data-dir="KANAN"] { border-radius: 5px 12px 12px 5px; }
-    .btn-dir svg { width: 17px; height: 17px; stroke-width: 2.9; }
+    .btn-dir[data-dir="ATAS"]  { border-radius: 14px 14px 6px 6px; }
+    .btn-dir[data-dir="BAWAH"] { border-radius: 6px 6px 14px 14px; }
+    .btn-dir[data-dir="KIRI"]  { border-radius: 14px 6px 6px 14px; }
+    .btn-dir[data-dir="KANAN"] { border-radius: 6px 14px 14px 6px; }
+    .btn-dir svg { width: 21px; height: 21px; stroke-width: 2.9; }
     .btn-dir.active, .btn-dir:active { background: var(--cyan); border-color: #ffffff; color: #031018; transform: scale(0.95); box-shadow: 0 0 16px var(--cyan); }
 
     .btn-stop { background: radial-gradient(circle, rgba(239, 68, 68, 0.52) 0%, rgba(127, 29, 29, 0.90) 100%); border-color: var(--crimson-border); color: #fecaca; border-radius: 50%; }
@@ -345,20 +346,21 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 2px 0;
+      padding: 4px 0;
       overflow: hidden;
     }
 
     .ps-diamond-ring {
-      width: 228px;
-      height: 228px;
+      width: 270px;
+      height: 270px;
       aspect-ratio: 1 / 1;
       border-radius: 50%;
       background: radial-gradient(circle, rgba(24, 32, 56, 0.97) 0%, rgba(8, 12, 23, 0.99) 74%);
       border: 1.5px solid rgba(168, 85, 247, 0.40);
-      box-shadow: inset 0 3px 16px rgba(0, 0, 0, 0.85), 0 0 20px rgba(168, 85, 247, 0.14);
+      box-shadow: inset 0 3px 16px rgba(0, 0, 0, 0.85), 0 0 22px rgba(168, 85, 247, 0.16);
       display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
-      padding: 8px; gap: 6px;
+      padding: 10px; gap: 7px;
+      flex-shrink: 0;
     }
 
     .ps-face-btn {
@@ -368,8 +370,8 @@
       transition: transform 0.06s ease, box-shadow 0.08s ease, background 0.08s ease; padding: 0;
       min-width: 0; min-height: 0;
     }
-    .ps-face-btn .ps-sym { font-size: 17px; font-weight: 900; line-height: 1; }
-    .ps-face-btn .ps-lbl { font-size: 8px; font-weight: 900; letter-spacing: 0.02em; color: var(--text-sub); margin-top: 2px; }
+    .ps-face-btn .ps-sym { font-size: 20px; font-weight: 900; line-height: 1; }
+    .ps-face-btn .ps-lbl { font-size: 9px; font-weight: 900; letter-spacing: 0.02em; color: var(--text-sub); margin-top: 2px; }
 
     .ps-center-angle {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -527,7 +529,7 @@
             <span id="navStateBadge" class="mono" style="font-size: 9.5px; color: var(--emerald);">STANDBY</span>
           </div>
 
-          <div class="dpad-stage">
+          <div id="dpadStage" class="dpad-stage">
             <div id="dpadRing" class="ps-dpad-ring">
               <div id="dpadGrid" class="dpad-grid">
                 <div></div>
@@ -581,7 +583,7 @@
             <span id="jawBadge" class="jaw-badge">TERBUKA</span>
           </div>
 
-          <div class="rpad-center-stage">
+          <div id="rpadStage" class="rpad-center-stage">
             <div id="diamondRing" class="ps-diamond-ring">
               <div></div>
               <button type="button" id="btnServoUp" class="ps-face-btn ps-btn-triangle" title="Tekan perlahan / tahan untuk Lengan NAIK">
@@ -595,8 +597,8 @@
                 <span class="ps-lbl">BUKA</span>
               </button>
               <div class="ps-center-angle">
-                <span class="lbl-micro" style="font-size: 6.5px;">ARM</span>
-                <span id="servoAngleText" class="mono" style="font-size: 10.5px; color: var(--cyan);">90°</span>
+                <span class="lbl-micro" style="font-size: 7.5px;">ARM</span>
+                <span id="servoAngleText" class="mono" style="font-size: 12px; color: var(--cyan);">90°</span>
               </div>
               <button type="button" id="btnGripClose" class="ps-face-btn ps-btn-circle" title="Tekan perlahan / tahan untuk TUTUP CAPIT">
                 <span class="ps-sym">○</span>
@@ -692,6 +694,8 @@
         btnUnlock: document.getElementById('btnUnlock'),
         viewportStage: document.getElementById('viewportStage'),
         cockpitShell: document.getElementById('cockpitShell'),
+        dpadStage: document.getElementById('dpadStage'),
+        rpadStage: document.getElementById('rpadStage'),
         dpadRing: document.getElementById('dpadRing'),
         diamondRing: document.getElementById('diamondRing'),
         portraitGuard: document.getElementById('portraitGuard'),
@@ -737,13 +741,12 @@
         btnForceAdd: document.getElementById('btnForceAdd')
       };
 
-      // ================= AUTO-FIT VIEWPORT (SAMA PERSIS DI LAPTOP & POCO X8 PRO) =================
+      // ================= AUTO-FIT VIEWPORT & PERBESAR LINGKARAN DI KOTAKNYA =================
       function fitDashboardToScreen() {
         const vv = window.visualViewport;
         const vw = vv ? vv.width : window.innerWidth;
         const vh = vv ? vv.height : window.innerHeight;
 
-        // Kanvas dasar mengikuti proporsi asli tampilan laptop
         const minSafeWidth = 1040;
         const minSafeHeight = 520;
 
@@ -760,12 +763,24 @@
         dom.cockpitShell.style.height = `${virtualH.toFixed(2)}px`;
         dom.cockpitShell.style.transform = `scale(${effectiveScale.toFixed(4)})`;
 
-        // Ukuran cincin D-Pad & R-Pad otomatis pas di tengah area grip
-        const ringSize = Math.round(Math.max(165, Math.min(255, virtualH * 0.43, virtualW * 0.22)));
-        dom.dpadRing.style.width = `${ringSize}px`;
-        dom.dpadRing.style.height = `${ringSize}px`;
-        dom.diamondRing.style.width = `${ringSize}px`;
-        dom.diamondRing.style.height = `${ringSize}px`;
+        // Hitung tinggi bersih area tengah masing-masing kotak grip agar lingkaran membesar maksimal tanpa menyentuh atas/bawah
+        const dpadAvailH = dom.dpadStage.clientHeight;
+        const dpadAvailW = dom.dpadStage.clientWidth;
+        const rpadAvailH = dom.rpadStage.clientHeight;
+        const rpadAvailW = dom.rpadStage.clientWidth;
+
+        const leftRingSize = dpadAvailH > 40
+          ? Math.round(Math.max(195, Math.min(dpadAvailH - 14, dpadAvailW - 24)))
+          : Math.round(Math.max(195, Math.min(350, virtualH * 0.56)));
+
+        const rightRingSize = rpadAvailH > 40
+          ? Math.round(Math.max(185, Math.min(rpadAvailH - 14, rpadAvailW - 24)))
+          : Math.round(Math.max(185, Math.min(315, virtualH * 0.49)));
+
+        dom.dpadRing.style.width = `${leftRingSize}px`;
+        dom.dpadRing.style.height = `${leftRingSize}px`;
+        dom.diamondRing.style.width = `${rightRingSize}px`;
+        dom.diamondRing.style.height = `${rightRingSize}px`;
 
         dom.zoomPctText.textContent = `${Math.round(state.userZoomMult * 100)}%`;
       }
@@ -794,7 +809,7 @@
         dom.lockScreen.classList.add('unlocked');
         dom.viewportStage.classList.add('is-open');
         evaluateOrientation();
-        fitDashboardToScreen();
+        requestAnimationFrame(() => fitDashboardToScreen());
       }
 
       dom.lockForm.addEventListener('submit', (e) => {
