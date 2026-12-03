@@ -109,10 +109,13 @@
     .hw-chip {
       display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 7px;
       background: rgba(13, 21, 38, 0.9); border: 1px solid var(--border-subtle); font-size: 9.5px; font-weight: 800; color: var(--text-sub);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
-    .hw-chip.is-on { border-color: var(--emerald-border); background: rgba(16, 185, 129, 0.10); color: #e2e8f0; }
+    .hw-chip.is-on { border-color: var(--emerald-border); background: rgba(16, 185, 129, 0.12); color: #e2e8f0; box-shadow: 0 0 10px rgba(16, 185, 129, 0.18); }
     .hw-chip.is-on .hw-val { color: var(--emerald); }
-    .hw-chip.is-off { border-color: var(--crimson-border); background: rgba(239, 68, 68, 0.14); color: #fecdd3; }
+    .hw-chip.is-wait { border-color: var(--amber-border); background: rgba(245, 158, 11, 0.14); color: #fde68a; box-shadow: 0 0 10px rgba(245, 158, 11, 0.18); }
+    .hw-chip.is-wait .hw-val { color: var(--amber); }
+    .hw-chip.is-off { border-color: var(--crimson-border); background: rgba(239, 68, 68, 0.16); color: #fecdd3; box-shadow: 0 0 10px rgba(239, 68, 68, 0.22); }
     .hw-chip.is-off .hw-val { color: var(--crimson); }
 
     .btn-csv {
@@ -231,7 +234,7 @@
 
         <div class="island-pill">
           <span id="rtcClockVal" class="mono rtc-clock">00:00:00</span>
-          <span id="rtcDateVal" class="mono rtc-date">2026-12-02</span>
+          <span id="rtcDateVal" class="mono rtc-date">2026-12-03</span>
         </div>
 
         <div class="island-sep"></div>
@@ -244,6 +247,9 @@
 
       <div class="hw-strip">
         <div id="chipWifi" class="hw-chip is-off">WIFI: <span id="valWifi" class="hw-val">CHECKING</span></div>
+        <div id="chipMccDb" class="hw-chip is-wait" title="Status koneksi ke Firebase MCC Dosen (missions/team27)">
+          FIREBASE DOSEN: <span id="valMccDb" class="hw-val">MENUNGGU</span>
+        </div>
         <div id="chipRssi" class="hw-chip is-on">RSSI: <span id="valRssi" class="hw-val">-- dBm</span></div>
         <div id="chipMlx" class="hw-chip is-on">MLX90614: <span id="valMlx" class="hw-val">--</span></div>
         <div id="chipRtc" class="hw-chip is-on">RTC: <span id="valRtc" class="hw-val">--</span></div>
@@ -372,8 +378,9 @@
     (function () {
       'use strict';
 
-      // URL DATABASE REALTIME TIM NEXUS
+      // URL DATABASE REALTIME TIM NEXUS & SERVER MCC DOSEN
       const FIREBASE_TIM_URL = "https://nexus-garuda-default-rtdb.asia-southeast1.firebasedatabase.app";
+      const FIREBASE_MCC_URL = "https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/team27.json";
 
       // ID unik untuk membedakan perangkat ini dengan HP/Laptop lain
       const DEVICE_ID = Math.random().toString(36).substring(2, 8);
@@ -390,11 +397,17 @@
         lastEspUptime: null,
         lastHeartbeatTime: 0,
         connState: 'INIT', // 'INIT' | 'LIVE' | 'OFFLINE'
+        // Status koneksi ke Firebase Dosen (MCC)
+        mccState: 'WAITING', // 'WAITING' | 'CONNECTED' | 'OFFLINE'
+        lastMccUptime: null,
+        lastMccStatus: null,
+        lastMccChangeTime: 0,
         // Penanda log terakhir yang sudah ditampilkan agar sinkron antar-perangkat
         lastSeenLogId: null
       };
 
       const HEARTBEAT_TIMEOUT_MS = 3500;
+      const MCC_ACTIVE_WINDOW_MS = 15000;
 
       const dom = {
         portraitGuard: document.getElementById('portraitGuard'),
@@ -409,6 +422,7 @@
         batFillBar: document.getElementById('batFillBar'),
         batReadout: document.getElementById('batReadout'),
         chipWifi: document.getElementById('chipWifi'), valWifi: document.getElementById('valWifi'),
+        chipMccDb: document.getElementById('chipMccDb'), valMccDb: document.getElementById('valMccDb'),
         chipRssi: document.getElementById('chipRssi'), valRssi: document.getElementById('valRssi'),
         chipMlx: document.getElementById('chipMlx'), valMlx: document.getElementById('valMlx'),
         chipRtc: document.getElementById('chipRtc'), valRtc: document.getElementById('valRtc'),
@@ -460,6 +474,66 @@
           log_msg: message,
           log_alert: isAlert
         };
+      }
+
+      // Update indikator status Firebase Dosen / MCC
+      function setMccConnectionState(newState, detailLabel = null) {
+        const prevState = state.mccState;
+        state.mccState = newState;
+
+        if (newState === 'CONNECTED') {
+          dom.chipMccDb.className = 'hw-chip is-on';
+          dom.valMccDb.textContent = detailLabel || 'TERHUBUNG';
+          if (prevState !== 'CONNECTED') {
+            renderLogLine('hw', 'MCC-DB', 'Firebase Dosen (missions/team27) terhubung & aktif.');
+          }
+        } else if (newState === 'WAITING') {
+          dom.chipMccDb.className = 'hw-chip is-wait';
+          dom.valMccDb.textContent = detailLabel || 'MENUNGGU';
+        } else {
+          dom.chipMccDb.className = 'hw-chip is-off';
+          dom.valMccDb.textContent = detailLabel || 'TERPUTUS';
+          if (prevState === 'CONNECTED') {
+            renderLogLine('baterai', 'MCC-DB', 'Koneksi ke Firebase Dosen terputus / tidak merespons.', true);
+          }
+        }
+      }
+
+      // Cek koneksi & data terbaru di Firebase Dosen / MCC
+      function syncMccFirebaseStatus() {
+        fetch(FIREBASE_MCC_URL)
+          .then((res) => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then((mccData) => {
+            if (!mccData) {
+              setMccConnectionState('WAITING', 'MENUNGGU DATA');
+              return;
+            }
+
+            const marker = `${mccData.status || ''}|${mccData.uptime ?? ''}`;
+            if (state.lastMccStatus === null) {
+              state.lastMccStatus = marker;
+              state.lastMccChangeTime = Date.now();
+              setMccConnectionState('CONNECTED', mccData.status ? `AKTIF (${mccData.status})` : 'TERHUBUNG');
+            } else if (marker !== state.lastMccStatus) {
+              state.lastMccStatus = marker;
+              state.lastMccChangeTime = Date.now();
+              setMccConnectionState('CONNECTED', mccData.status ? `AKTIF (${mccData.status})` : 'TERHUBUNG');
+              renderLogLine('hw', 'MCC-DB', `Data diterima Firebase Dosen: ${mccData.status || 'OK'}`);
+            } else {
+              const elapsed = Date.now() - state.lastMccChangeTime;
+              if (elapsed <= MCC_ACTIVE_WINDOW_MS) {
+                setMccConnectionState('CONNECTED', mccData.status ? `TERHUBUNG (${mccData.status})` : 'TERHUBUNG');
+              } else {
+                setMccConnectionState('WAITING', 'MENUNGGU');
+              }
+            }
+          })
+          .catch(() => {
+            setMccConnectionState('OFFLINE', 'OFFLINE');
+          });
       }
 
       // Mengubah tampilan status NEXUS LIVE vs NEXUS OFFLINE
@@ -642,12 +716,10 @@
           .then((ctrl) => {
             if (!ctrl) return;
 
-            // Sinkronkan slider kecepatan jika diubah dari HP lain
             if (typeof ctrl.speed === 'number' && ctrl.speed !== state.pwmSpeed) {
               setPwmSpeed(ctrl.speed, false);
             }
 
-            // Sinkronkan status arah navigasi di badge kiri
             if (typeof ctrl.dir === 'string') {
               if (ctrl.dir === 'STOP') {
                 dom.navStateBadge.textContent = 'STOP';
@@ -658,10 +730,8 @@
               }
             }
 
-            // Tampilkan baris System Log baru yang ditekan dari HP / Laptop lain
             if (ctrl.log_id && ctrl.log_id !== state.lastSeenLogId) {
               if (state.lastSeenLogId === null) {
-                // Saat halaman baru dibuka, catat ID terakhir saja tanpa mengulang log lama
                 state.lastSeenLogId = ctrl.log_id;
               } else {
                 state.lastSeenLogId = ctrl.log_id;
@@ -765,11 +835,15 @@
       window.addEventListener('DOMContentLoaded', () => {
         evaluateOrientation();
         renderForceMeter();
-        renderLogLine('hw', 'NEXUS', 'Dashboard Cloud Team NEXUS aktif. Memeriksa koneksi ESP32...');
+        renderLogLine('hw', 'NEXUS', 'Dashboard Cloud Team NEXUS aktif. Memeriksa koneksi ESP32 & Firebase Dosen...');
+        syncTelemetry();
+        syncSharedControl();
+        syncMccFirebaseStatus();
         setInterval(() => {
           syncTelemetry();
           syncSharedControl();
-        }, 500);
+          syncMccFirebaseStatus();
+        }, 700);
       });
     })();
   </script>
