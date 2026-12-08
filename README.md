@@ -4,7 +4,7 @@ Repositori ini berisi kode sumber *firmware* dan antarmuka kontrol berbasis web 
 
 ## 📂 Struktur Repositori
 
-* **`programrobot`** — *Firmware* utama berbasis **Dual-Core ESP32 (FreeRTOS)** yang menangani kendali motor L298N, mekanisme *gripper* 2-DOF dengan *active holding torque*, komunikasi MQTT (QoS 0), pelaporan misi otomatis ke Firebase, pembacaan suhu non-kontak (MLX90614), RTC DS3231, tampilan OLED, serta *data logging* ke MicroSD.
+* **`Program Robot Dashboard `** — *Firmware* utama berbasis **Dual-Core ESP32 (FreeRTOS)** yang menangani kendali motor L298N, mekanisme *gripper* 2-DOF dengan *active holding torque*, komunikasi MQTT (QoS 0), pelaporan misi otomatis ke Firebase, pembacaan suhu non-kontak (MLX90614), RTC DS3231, tampilan OLED, serta *data logging* ke MicroSD.
 * **`Program Esp cam`** — *Firmware* streaming video *real-time* berbasis **ESP32-CAM** (720p HD) dengan kontrol *flash* dan pengaturan kualitas gambar untuk pemantauan visual arena secara langsung.
 * **`index.html`** — Antarmuka **MECH-OS Web Dashboard** untuk kendali gerak robot, pengaturan torsi capit, pemantauan telemetri sensor secara *real-time*, *live camera feed* dengan fitur *zoom*, serta akses pengunduhan log CSV dari MicroSD.
 
