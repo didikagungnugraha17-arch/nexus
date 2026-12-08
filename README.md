@@ -23,4 +23,3 @@ Repositori ini berisi kode sumber *firmware* dan antarmuka kontrol berbasis web 
 * **Daya:** Baterai Li-ion 18650 dengan *Step-Down Buck Converter* terpisah
 
 ---
-*Dikembangkan untuk proyek praktikum & kompetisi Garuda Operation — Teknik Elektro, Universitas Maritim Raja Ali Haji (UMRAH).*
