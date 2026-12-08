@@ -23,10 +23,14 @@
 static const char* AP_SETUP_SSID = "NEXUS_BOT_SETUP";
 static const char* AP_SETUP_PASS = "12080517";
 
-// Endpoint MCC Juri (Dosen)
+// Endpoint MCC Juri (Dosen) - Sesuaikan path tim jika perlu (mis. team15 atau team27)
 static const char* FIREBASE_MCC_URL =
-  "https://garudaoperationiot-default-rtdb.asia-southeast1.firebasedatabase.app/missions/team27.json";
+  "https://robotapi-693ab-default-rtdb.asia-southeast1.firebasedatabase.app/missions/team27.json";
 static const float BATAS_SUHU_C = 45.0f;
+
+// Konfigurasi Hotspot Dosen (Pola HotspotDosen.h)
+static const float BATAS_SUHU_HOTSPOT_C = 45.0f;
+static const unsigned long JEDA_KIRIM_HOTSPOT_MS = 2000UL;
 
 // Broker & Topik MQTT (Sinkron 100% dengan index.html)
 static const char* BROKER_HOST         = "broker.emqx.io";
@@ -119,8 +123,6 @@ Servo servoNaikTurun;
 WiFiManager captivePortal;
 WiFiClient tcpMqttSocket;
 PubSubClient mqttLink(tcpMqttSocket);
-WiFiClientSecure clientMcc;
-HTTPClient httpMccQos0;
 WebServer logHttpServer(8080);
 
 portMUX_TYPE driveMux = portMUX_INITIALIZER_UNLOCKED;
@@ -157,6 +159,7 @@ struct SystemRuntimeState {
   char timeText[10] = "00:00:00";
 
   bool hotspotDilaporkan = false;
+  unsigned long lastHotspotRetryMs = 0;
   String lastMisiTerkirim = "";
   String pendingMccEvent = "";
   unsigned long lastMqttAttemptMs = 0;
@@ -168,6 +171,9 @@ SystemRuntimeState sysState;
 volatile int sudutCapit = 90;
 volatile int sudutNaikTurun = 90;
 bool gripForceInitialized = false;
+
+unsigned long _lastKirimHotspotDosenMs = 0;
+bool _statusHotspotTerakhir = false;
 
 // ============================================================================
 // 3. UTILITAS FAILSAFE & PARSER PERINTAH
@@ -335,10 +341,6 @@ void setupNetworkManager() {
   WiFi.setSleep(false);
   captivePortal.setConfigPortalTimeout(180);
 
-  if (digitalRead(PIN_RESET_WIFI) == LOW) {
-    captivePortal.resetSettings();
-  }
-
   bool ok = (AP_SETUP_PASS && strlen(AP_SETUP_PASS) >= 8)
                 ? captivePortal.autoConnect(AP_SETUP_SSID, AP_SETUP_PASS)
                 : captivePortal.autoConnect(AP_SETUP_SSID);
@@ -360,8 +362,6 @@ bool runReconfigPortal() {
     mqttLink.disconnect();
   }
 
-  WiFi.disconnect(false);
-  delay(100);
   WiFi.mode(WIFI_AP_STA);
   WiFi.setSleep(false);
   captivePortal.setConfigPortalTimeout(180);
@@ -428,56 +428,65 @@ void maintainMqttConnection() {
 }
 
 // ============================================================================
-// 5. NOTIFIKASI MCC JURI FIREBASE (QOS 0 SESUAI PROGRAM ACUAN)
+// 5. NOTIFIKASI MCC JURI FIREBASE (POLA HOTSPOTDOSEN.H - SUHU >= 45 C)
 // ============================================================================
-bool kirimMccQoS0(const String& statusMisi) {
-  if (WiFi.status() != WL_CONNECTED) return false;
-
-  httpMccQos0.setReuse(true);
-  if (!httpMccQos0.begin(clientMcc, FIREBASE_MCC_URL)) return false;
-
-  httpMccQos0.setTimeout(550);
-  httpMccQos0.addHeader("Content-Type", "application/json");
-  httpMccQos0.addHeader("X-QoS-Level", "0");
-
-  String rtcFull = String(sysState.dateText) + " " + String(sysState.timeText);
-
-  JsonDocument mccDoc;
-  mccDoc["team"]   = "NEXUS";
-  mccDoc["qos"]    = 0;
-  mccDoc["status"] = statusMisi;
-  mccDoc["time"]   = rtcFull;
-  if (!isnan(sysState.objectTempC)) {
-    mccDoc["obj_temp"] = round(sysState.objectTempC * 10.0f) / 10.0f;
-  }
-
-  String jsonMcc;
-  serializeJson(mccDoc, jsonMcc);
-
-  int code = httpMccQos0.PATCH(jsonMcc);
-  if (code <= 0) {
-    httpMccQos0.end();
+bool kirimPatchHotspotDosen(bool aktif) {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("[DOSEN-FB] WiFi belum terhubung, lewati kirim hotspot");
     return false;
   }
 
-  Serial.printf("[MCC-FB] %s -> kode %d\n", statusMisi.c_str(), code);
-  return (code >= 200 && code < 300);
+  WiFiClientSecure client;
+  client.setInsecure();
+
+  HTTPClient http;
+  http.setTimeout(3000);
+  http.begin(client, FIREBASE_MCC_URL);
+  http.addHeader("Content-Type", "application/json");
+
+  String payload = aktif ? "{\"hotspot\":true}" : "{\"hotspot\":false}";
+  int httpResponseCode = http.PATCH(payload);
+
+  bool ok = false;
+  if (httpResponseCode > 0) {
+    Serial.printf("[DOSEN-FB] HTTP %d (%s)\n", httpResponseCode, payload.c_str());
+    ok = (httpResponseCode >= 200 && httpResponseCode < 300);
+  } else {
+    Serial.printf("[DOSEN-FB] Gagal kirim: %s (%d)\n",
+                  http.errorToString(httpResponseCode).c_str(), httpResponseCode);
+  }
+
+  http.end();
+  return ok;
+}
+
+void prosesHotspotDosen(float suhuObjek, bool sensorValid) {
+  if (!sensorValid || isnan(suhuObjek)) return;
+
+  bool kondisiHotspot = (suhuObjek >= BATAS_SUHU_HOTSPOT_C);
+  unsigned long sekarang = millis();
+
+  if (kondisiHotspot) {
+    if (!_statusHotspotTerakhir || (sekarang - _lastKirimHotspotDosenMs >= JEDA_KIRIM_HOTSPOT_MS)) {
+      _lastKirimHotspotDosenMs = sekarang;
+      if (kirimPatchHotspotDosen(true)) {
+        _statusHotspotTerakhir = true;
+        sysState.hotspotDilaporkan = true;
+      }
+    }
+  } else {
+    if (_statusHotspotTerakhir && (sekarang - _lastKirimHotspotDosenMs >= 2000UL)) {
+      _lastKirimHotspotDosenMs = sekarang;
+      if (kirimPatchHotspotDosen(false)) {
+        _statusHotspotTerakhir = false;
+        sysState.hotspotDilaporkan = false;
+      }
+    }
+  }
 }
 
 void updateHotspotAlert() {
-  if (sysState.pendingMccEvent.length() > 0) {
-    String ev = sysState.pendingMccEvent;
-    sysState.pendingMccEvent = "";
-    kirimMccQoS0(ev);
-  }
-
-  if (!sysState.tempValid) return;
-
-  if (sysState.titikPanas && !sysState.hotspotDilaporkan) {
-    if (kirimMccQoS0("Hotspot Detected")) {
-      sysState.hotspotDilaporkan = true;
-    }
-  }
+  prosesHotspotDosen(sysState.objectTempC, sysState.tempValid);
 }
 
 // ============================================================================
@@ -580,10 +589,6 @@ bool readIrTemperature() {
   sysState.objectTempC = objC;
   sysState.ambientTempC = ambC;
   sysState.titikPanas = (objC >= BATAS_SUHU_C);
-
-  if (objC < (BATAS_SUHU_C - 2.0f)) {
-    sysState.hotspotDilaporkan = false;
-  }
 
   return true;
 }
@@ -1117,11 +1122,8 @@ void setup() {
   Serial.begin(115200);
   pinMode(PIN_RESET_WIFI, INPUT_PULLUP);
 
-  clientMcc.setInsecure();
-  clientMcc.setTimeout(550);
-
   Wire.begin(PIN_SDA, PIN_SCL);
-  Wire.setClock(400000);
+  Wire.setClock(100000);
 
   sysState.oledReady = display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
   initClockRtc();
@@ -1149,7 +1151,7 @@ void setup() {
   setupMqttClient();
   startLogWebServer();
 
-  Serial.println("SISTEM TEAM NEXUS SIAP (FULL + SERVO HOLDING TORQUE)");
+  Serial.println("SISTEM TEAM NEXUS SIAP (FULL + HOTSPOT DOSEN 45C)");
 }
 
 void loop() {
@@ -1159,13 +1161,6 @@ void loop() {
   static unsigned long prevTelemetryMs = 0;
   static unsigned long prevDiagPrintMs = 0;
   static unsigned long bootMs = millis();
-
-  if (digitalRead(PIN_RESET_WIFI) == LOW) {
-    engageSafetyStop();
-    stopWheels();
-    captivePortal.resetSettings();
-    ESP.restart();
-  }
 
   if (sysState.portalRequested) {
     if (runReconfigPortal()) {
@@ -1202,7 +1197,7 @@ void loop() {
   }
 
   maintainMqttConnection();
-  updateHotspotAlert();
+  prosesHotspotDosen(sysState.objectTempC, sysState.tempValid);
 
   if (nowMs - prevDiagPrintMs >= STATUS_PRINT_MS) {
     prevDiagPrintMs = nowMs;
@@ -1214,3 +1209,4 @@ void loop() {
 
   delay(2);
 }
+```[cite: 1, 2, 11]
