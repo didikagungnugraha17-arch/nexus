@@ -1,25 +1,32 @@
 # 🤖 NEXUS — Real-Time IoT Teleoperated Rover & Cloud Telemetry System
 
-Repositori ini berisi kode sumber *firmware* dan antarmuka kontrol berbasis web (**MECH-OS**) untuk proyek robotika IoT pada tantangan **Garuda Operation** (Mata Kuliah Internet of Things, Teknik Elektro UMRAH).
+This repository contains the embedded firmware source code and web-based control interface (**MECH-OS**) developed for our IoT robotics project in the **GARUDA Operation Challenge** (Internet of Things Course, Electrical Engineering — Universitas Maritim Raja Ali Haji).
 
-## 📂 Struktur Repositori
+## 📂 Repository Structure
 
-* **`Program Robot Dashboard `** — *Firmware* utama berbasis **Dual-Core ESP32 (FreeRTOS)** yang menangani kendali motor L298N, mekanisme *gripper* 2-DOF dengan *active holding torque*, komunikasi MQTT (QoS 0), pelaporan misi otomatis ke Firebase, pembacaan suhu non-kontak (MLX90614), RTC DS3231, tampilan OLED, serta *data logging* ke MicroSD.
-* **`Program Esp cam`** — *Firmware* streaming video *real-time* berbasis **ESP32-CAM** (720p HD) dengan kontrol *flash* dan pengaturan kualitas gambar untuk pemantauan visual arena secara langsung.
-* **`index.html`** — Antarmuka **MECH-OS Web Dashboard** untuk kendali gerak robot, pengaturan torsi capit, pemantauan telemetri sensor secara *real-time*, *live camera feed* dengan fitur *zoom*, serta akses pengunduhan log CSV dari MicroSD.
+* **`robot_controller.ino`** — Main firmware built on **Dual-Core ESP32 (FreeRTOS)** handling L298N motor control, a 2-DOF gripper mechanism with active holding torque, MQTT (QoS 0) communication, automated mission reporting to Firebase, non-contact infrared temperature sensing (MLX90614), DS3231 RTC synchronization, OLED status display, and MicroSD CSV data logging.
+* **`esp32_cam_stream.ino`** — Real-time video streaming firmware powered by **ESP32-CAM** (720p HD) featuring LED flash control and image quality configuration for live arena visual monitoring.
+* **`index.html`** — **MECH-OS Web Dashboard** interface for real-time rover navigation, gripper torque adjustment, live sensor telemetry monitoring, live camera streaming with screen-only zoom controls, and CSV log downloads from the MicroSD card.
+* **`README.md`** — Project documentation detailing system architecture, repository structure, core features, and hardware specifications.
 
-## ⚙️ Arsitektur & Fitur Utama
+## ⚙️ System Architecture & Key Features
 
-* **Dual-Core Processing (FreeRTOS):** Memisahkan eksekusi PWM motor & servo frekuensi tinggi (Core 1) dari komunikasi jaringan WiFi/MQTT/HTTP (Core 0) untuk menghilangkan *lag* saat operasi jarak jauh.
-* **Low-Latency Control & Telemetry:** Menggunakan broker **EMQX MQTT (QoS 0)** dengan *watchdog failsafe* otomatis (1,8 detik) dan autentikasi token perintah.
-* **Automated Hotspot & Mission Reporting:** Mendeteksi titik panas ($\ge 45^\circ\text{C}$) melalui sensor inframerah MLX90614 dan mengirimkan status misi secara otomatis ke **Firebase Realtime Database**.
-* **Onboard Data Logging & Local Web Server:** Menyimpan riwayat pembacaan sensor ke kartu MicroSD dalam format `.csv` yang dapat dilihat maupun diunduh langsung melalui *web server* lokal ESP32 (Port 8080).
+* **Dual-Core Processing (FreeRTOS):** Separates high-frequency motor and servo PWM actuation (Core 1) from WiFi, MQTT, and HTTP networking tasks (Core 0) to eliminate control lag during remote operation.
+* **Low-Latency Control & Telemetry:** Utilizes the **EMQX MQTT broker (QoS 0)** with an automated 1.8-second watchdog failsafe and command token authentication.
+* **Automated Hotspot & Mission Reporting:** Detects thermal hotspots ($\ge 45^\circ\text{C}$) via the MLX90614 infrared sensor and automatically transmits mission alerts to **Firebase Realtime Database**.
+* **Onboard Data Logging & Local Web Server:** Logs timestamped sensor readings onto a MicroSD card in `.csv` format, accessible and downloadable directly via the ESP32 local HTTP server (Port 8080).
 
-## 🛠️ Komponen Perangkat Keras
+## 🛠️ Hardware Components
 
-* **Mikrokontroler:** ESP32 DevKit & ESP32-CAM (AI-Thinker)
-* **Aktuator:** Driver Motor L298N, 4x DC Gearbox Motor, 2x Servo (Lengan & Capit)
-* **Sensor & Modul:** MLX90614 (IR Temperature), DS3231 (RTC), OLED SSD1306 (I2C), Modul MicroSD (SPI)
-* **Daya:** Baterai Li-ion 18650 dengan *Step-Down Buck Converter* terpisah
+* **Microcontrollers:** ESP32 DevKit & ESP32-CAM (AI-Thinker)
+* **Actuators:** L298N Motor Driver, 4x DC Gearbox Motors, 2x Servo Motors (Lifting Arm & Gripper)
+* **Sensors & Modules:** MLX90614 (IR Temperature Sensor), DS3231 (RTC), SSD1306 OLED Display (I2C), MicroSD Card Module (SPI)
+* **Power Supply:** 18650 Li-ion Battery Pack with Dedicated Step-Down Buck Converters
 
----
+## 🚀 Quick Start
+
+1. **Firmware Setup (`robot_controller.ino` & `esp32_cam_stream.ino`):**
+   * Flash `robot_controller.ino` to the main ESP32 DevKit and `esp32_cam_stream.ino` to the ESP32-CAM module using Arduino IDE.
+   * On first boot, connect to the WiFi access point **`NEXUS_BOT_SETUP`** (password: `12080517`) to configure your local WiFi credentials via the captive portal.
+2. **Dashboard Control (`index.html`):**
+   * Open the deployed GitHub Pages dashboard (`index.html`), ensure the MQTT topic (`nexus/nx-94b2/#`) and authentication token match your firmware configuration, and enter the ESP32-CAM IP address for live video streaming.
